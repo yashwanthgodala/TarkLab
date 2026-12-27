@@ -110,11 +110,15 @@ export default function WorkspacePanel({
     if (!result) return;
 
     if (!result.error) {
+      const reward = onChallengePass();
+      const xpSuffix =
+        reward && reward.xpAwarded > 0
+          ? ` (+${reward.xpAwarded} XP — ${reward.rewardLabel})`
+          : ' (Already mastered)';
       setCheckResult({
         passed: true,
-        message: `All checks passed! "${lessonTitle}" marked complete.`,
+        message: `All visible & hidden checks passed!${xpSuffix}`,
       });
-      onChallengePass();
     } else {
       setCheckResult({
         passed: false,
@@ -277,7 +281,7 @@ export default function WorkspacePanel({
               }`}
             >
               {checkResult.passed ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="animate-check-pulse h-4 w-4 shrink-0 rounded-full text-emerald-400" />
               ) : (
                 <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
               )}

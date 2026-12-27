@@ -4,31 +4,47 @@
   "title": "Variables & Print",
   "stage1": {
     "heading": "Store data and show output",
-    "summary": "A variable is a labeled box that holds a value like text (a string) or a number. Use print() with an f-string (f\"...\") to display variables inside a sentence cleanly.",
+    "summary": "A variable binds a name to a value in memory (text, numbers, booleans). Use `print()` with an f-string (`f\"...\"`) to format values cleanly without messy concatenation.",
     "snippet": "language = \"Python\"\nyear = 1991\nprint(f\"{language} was created in {year}.\")",
-    "takeaway": "Put the letter f before your opening quote, then wrap variable names in curly braces {like_this}."
+    "takeaway": "Reassigning one variable (`a = 20`) never retroactively changes another variable that copied its old value."
   },
   "stage2": {
-    "question": "Trace each line carefully. What will this program print?",
-    "snippet": "score = 10\nscore = score + 5\nlabel = \"Points\"\nprint(f\"{label}: {score}\")",
+    "question": "Trace variable binding carefully. What will this print?",
+    "snippet": "a = 10\nb = a\na = 20\nprint(a, b)",
     "options": [
-      "Points: 10",
-      "Points: 15",
-      "label: score",
-      "Points: 105"
+      "20 20",
+      "20 10",
+      "10 10",
+      "10 20"
     ],
     "correctIndex": 1,
-    "explanation": "score starts at 10, then gets reassigned to 10 + 5 = 15. The f-string replaces {label} and {score} with their current values."
+    "explanation": "b stores a reference to 10. When `a = 20` runs, Python rebinds `a` to a new integer object while `b` still points to 10."
   },
   "stage3": {
-    "prompt": "Create a variable named `name` (any non-empty string) and a variable named `age` (a positive whole number). Then use `print()` to output a sentence that includes both `name` and `age`.",
-    "hint": "Use an f-string like print(f\"Hi, I'm {name} and I'm {age} years old.\").",
+    "patternTag": "Values & F-Strings",
+    "timeComplexity": "O(1) time · O(1) space",
+    "prompt": "Create a variable named `name` (any non-empty string) and a variable named `age` (a positive whole number, not a boolean). Then use `print()` to output a sentence containing both `name` and `age`.",
     "starterCode": "# Define your variables below\nname = \"\"\nage = 0\n\n# Print a sentence that includes both name and age\nprint(f\"Hi, I'm {name} and I'm {age} years old.\")",
-    "tests": "assert 'name' in globals(), 'Define a variable named `name`.'\nassert isinstance(name, str) and len(name.strip()) > 0, '`name` must be a non-empty string.'\nassert 'age' in globals(), 'Define a variable named `age`.'\nassert isinstance(age, int) and not isinstance(age, bool) and age > 0, '`age` must be a positive whole number.'\nassert name.strip() in _tarklab_output, 'Your printed output should include your `name`.'\nassert str(age) in _tarklab_output, 'Your printed output should include your `age`.'"
+    "visibleTests": [
+      { "kind": "Normal", "label": "Valid string `name` + positive integer `age`" },
+      { "kind": "Boundary", "label": "Rejects empty/whitespace `name` and `age <= 0`" },
+      { "kind": "Edge", "label": "Printed sentence contains both `name` and `age`" }
+    ],
+    "hints": [
+      {
+        "label": "Hint 1: Conceptual",
+        "text": "Replace the empty string `\"\"` with text (e.g. your name) and replace `0` with a whole number greater than zero."
+      },
+      {
+        "label": "Hint 2: Pattern",
+        "text": "Python f-strings evaluate expressions inside `{...}` automatically, so `{name}` and `{age}` interpolate even when `age` is an `int`."
+      }
+    ],
+    "tests": "assert 'name' in globals(), 'Define a variable named `name`.'\nassert isinstance(name, str) and len(name.strip()) > 0, '`name` must be a non-empty string.'\nassert 'age' in globals(), 'Define a variable named `age`.'\nassert isinstance(age, int) and not isinstance(age, bool) and age > 0, '`age` must be a positive whole number (not a bool).'\nassert name.strip() in _tarklab_output, 'Your printed output must include your `name`.'\nassert str(age) in _tarklab_output, 'Your printed output must include your `age`.'\nassert len(_tarklab_output.strip().split()) >= 2, 'Output should be a sentence containing both `name` and `age`.'"
   },
   "runningNote": {
-    "definition": "Variables bind a name to a value in memory, and print() writes text to the terminal.",
+    "definition": "Variables bind a name to a value in memory, and print() writes formatted output to stdout.",
     "syntax": "name = \"Ada\"\nage = 21\nprint(f\"{name} is {age}\")",
-    "commonTrap": "Forgetting the `f` prefix before the quotes prints `{name}` literally instead of its value."
+    "commonTrap": "In Python, `bool` is a subclass of `int` (`isinstance(True, int)` is True), and forgetting the `f` prefix prints `{name}` literally."
   }
 }

@@ -4,10 +4,16 @@ import {
   BookOpen,
   BrainCircuit,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Code2,
+  Gauge,
+  Lightbulb,
   Lock,
   RotateCcw,
   Sparkles,
+  Tag,
+  Trophy,
   XCircle,
 } from 'lucide-react';
 
@@ -56,18 +62,23 @@ export default function LessonPanel({
   activeStage,
   completedLessons,
   stage3Unlocked,
+  hintsUsedForLesson,
+  celebrateKey,
   onSelectLesson,
   onSelectStage,
   onPassStage2,
+  onRevealHint,
   onLoadCode,
 }) {
   const [selectedOption, setSelectedOption] = useState(null);
   const [answerFeedback, setAnswerFeedback] = useState(null);
+  const [hintsOpen, setHintsOpen] = useState(false);
 
-  // Reset Stage 2 quiz feedback whenever the active lesson changes
+  // Reset Stage 2 quiz feedback and collapse hints when switching lessons
   useEffect(() => {
     setSelectedOption(null);
     setAnswerFeedback(null);
+    setHintsOpen(false);
   }, [activeLessonId]);
 
   const isCompleted = completedLessons.includes(activeLessonId);
@@ -92,9 +103,15 @@ export default function LessonPanel({
     } else {
       setAnswerFeedback({
         correct: false,
-        message: 'Not quite — trace each line again and try another option.',
+        message: 'Not quite — trace the edge case again and try another option.',
       });
     }
+  };
+
+  const handleRevealNextHint = () => {
+    const totalHints = lesson?.stage3?.hints?.length ?? 0;
+    if (hintsUsedForLesson >= totalHints) return;
+    onRevealHint(activeLessonId, hintsUsedForLesson + 1);
   };
 
   const tabs = [
@@ -103,39 +120,64 @@ export default function LessonPanel({
     { id: 3, label: '3. Code', icon: Code2, locked: !canOpenStage3 },
   ];
 
+  const hints = lesson?.stage3?.hints ?? [];
+  const visibleTests = lesson?.stage3?.visibleTests ?? [];
+
   return (
     <section
       aria-label="Lesson Area"
       className="flex flex-col border-b border-border-subtle bg-surface md:h-full md:w-[45%] md:min-w-[320px] md:overflow-y-auto md:border-r md:border-b-0 lg:w-[42%]"
     >
-      {/* Lesson Switcher Header */}
+      {/* Lesson Switcher Header with Strict Sequential Locks */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3 sm:px-4">
         <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-          Lessons
+          Track {completedLessons.length}/{lessons.length}
         </span>
 
         <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose lesson">
-          {lessons.map((item) => {
+          {lessons.map((item, idx) => {
             const active = item.id === activeLessonId;
             const done = completedLessons.includes(item.id);
+            const isUnlocked =
+              idx === 0 || completedLessons.includes(lessons[idx - 1].id);
+            const prevOrder = idx > 0 ? lessons[idx - 1].order : 1;
+
             return (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => onSelectLesson(item.id)}
-                title={`${item.order}. ${item.title}${done ? ' (Completed)' : ''}`}
-                className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded border px-2 font-mono text-[11px] font-medium transition-colors ${
+                disabled={!isUnlocked}
+                onClick={() => isUnlocked && onSelectLesson(item.id)}
+                title={
+                  !isUnlocked
+                    ? `Complete Lesson ${prevOrder} to unlock`
+                    : `${item.order}. ${item.title}${done ? ' (Completed)' : ''}`
+                }
+                className={`inline-flex h-6 items-center gap-1 rounded border px-2 font-mono text-[11px] font-medium transition-colors ${
                   active
-                    ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
+                    ? 'cursor-pointer border-sky-400/50 bg-sky-400/15 text-sky-200'
                     : done
-                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400/60'
-                      : 'border-border-subtle bg-canvas text-ink-muted hover:border-slate-500 hover:text-ink'
+                      ? 'cursor-pointer border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400/60'
+                      : !isUnlocked
+                        ? 'cursor-not-allowed border-border-subtle/70 bg-canvas/50 text-ink-subtle/60'
+                        : 'cursor-pointer border-border-subtle bg-canvas text-ink-muted hover:border-slate-500 hover:text-ink'
                 }`}
               >
+                {!isUnlocked ? (
+                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                ) : null}
                 <span className="tabular-nums">{item.order}</span>
-                {done && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
+                {done && (
+                  <CheckCircle2
+                    key={active && celebrateKey ? celebrateKey : item.id}
+                    className={`h-3 w-3 rounded-full ${
+                      active && celebrateKey ? 'animate-check-pulse' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
@@ -202,9 +244,14 @@ export default function LessonPanel({
             </div>
 
             {isCompleted && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+              <span
+                key={celebrateKey || 'done'}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300 ${
+                  celebrateKey ? 'animate-check-pulse' : ''
+                }`}
+              >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                Passed
+                Mastered
               </span>
             )}
           </div>
@@ -240,7 +287,7 @@ export default function LessonPanel({
               </div>
 
               <div className="rounded-lg border border-sky-400/20 bg-sky-400/5 px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
-                <span className="font-mono font-medium text-accent">Tip: </span>
+                <span className="font-mono font-medium text-accent">Key insight: </span>
                 {renderInlineCode(lesson.stage1.takeaway)}
               </div>
 
@@ -309,9 +356,11 @@ export default function LessonPanel({
                   }`}
                 >
                   <p className="font-medium">
-                    {answerFeedback.correct ? 'Spot on!' : 'Try again'}
+                    {answerFeedback.correct ? 'Sharp thinking!' : 'Try again'}
                   </p>
-                  <p className="mt-1 opacity-90">{answerFeedback.message}</p>
+                  <p className="mt-1 opacity-90">
+                    {renderInlineCode(answerFeedback.message)}
+                  </p>
                 </div>
               )}
 
@@ -331,20 +380,111 @@ export default function LessonPanel({
           {/* Stage 3: Code Challenge */}
           {activeStage === 3 && (
             <div className="flex flex-col gap-4">
-              <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 rounded border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[11px] font-medium text-accent">
-                  Challenge
-                </span>
-                <p className="text-sm leading-relaxed text-ink">
-                  {renderInlineCode(lesson.stage3.prompt)}
-                </p>
+              {/* Pattern & Complexity Badges */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {lesson.stage3.patternTag && (
+                  <span className="inline-flex items-center gap-1 rounded border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] font-medium text-accent">
+                    <Tag className="h-2.5 w-2.5" aria-hidden="true" />
+                    {lesson.stage3.patternTag}
+                  </span>
+                )}
+                {lesson.stage3.timeComplexity && (
+                  <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                    <Gauge className="h-2.5 w-2.5 text-amber-400" aria-hidden="true" />
+                    {lesson.stage3.timeComplexity}
+                  </span>
+                )}
               </div>
 
-              <div className="rounded-lg border border-border-subtle bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
-                <span className="font-mono font-medium text-ink">Hint: </span>
-                {renderInlineCode(lesson.stage3.hint)}
-              </div>
+              <p className="text-sm leading-relaxed text-ink">
+                {renderInlineCode(lesson.stage3.prompt)}
+              </p>
 
+              {/* Visible Test Cases */}
+              {visibleTests.length > 0 && (
+                <div className="overflow-hidden rounded-lg border border-border-subtle bg-canvas">
+                  <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
+                    <span>Test Coverage</span>
+                    <span>+ hidden edge assertions</span>
+                  </div>
+                  <ul className="divide-y divide-border-subtle/70">
+                    {visibleTests.map((t) => (
+                      <li
+                        key={t.kind}
+                        className="flex items-start gap-2.5 px-3 py-2 text-xs text-ink-muted"
+                      >
+                        <span className="mt-0.5 w-14 shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-center font-mono text-[10px] font-medium text-ink">
+                          {t.kind}
+                        </span>
+                        <span className="leading-relaxed">
+                          {renderInlineCode(t.label)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Collapsible Hint Ladder */}
+              {hints.length > 0 && (
+                <div className="overflow-hidden rounded-lg border border-amber-400/20 bg-amber-400/[0.03]">
+                  <button
+                    type="button"
+                    onClick={() => setHintsOpen((prev) => !prev)}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/10"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Lightbulb className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                      Hint Ladder ({hintsUsedForLesson}/{hints.length})
+                    </span>
+                    <span className="inline-flex items-center gap-2 font-mono text-[10px] text-ink-subtle">
+                      {hintsUsedForLesson === 0 && !isCompleted && (
+                        <span className="text-emerald-300">0 hints = +50 XP</span>
+                      )}
+                      {hintsOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+
+                  {hintsOpen && (
+                    <div className="flex flex-col gap-2.5 border-t border-amber-400/15 p-3">
+                      {hints.slice(0, hintsUsedForLesson).map((hint) => (
+                        <div
+                          key={hint.label}
+                          className="rounded border border-border-subtle bg-canvas px-3 py-2 text-xs leading-relaxed text-ink-muted"
+                        >
+                          <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-amber-300">
+                            {hint.label}
+                          </p>
+                          <p className="mt-1">{renderInlineCode(hint.text)}</p>
+                        </div>
+                      ))}
+
+                      {hintsUsedForLesson < hints.length ? (
+                        <button
+                          type="button"
+                          onClick={handleRevealNextHint}
+                          className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-200 transition-colors hover:border-amber-400/60 hover:bg-amber-400/20"
+                        >
+                          <Lightbulb className="h-3 w-3" aria-hidden="true" />
+                          <span>
+                            Reveal {hints[hintsUsedForLesson].label}
+                          </span>
+                        </button>
+                      ) : (
+                        <p className="font-mono text-[10px] text-ink-subtle">
+                          All hints revealed — no full solution spoilers!
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Controls */}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -354,27 +494,40 @@ export default function LessonPanel({
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   <span>Reset Starter</span>
                 </button>
-
-                {isCompleted && nextLesson && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectLesson(nextLesson.id)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-400/70 hover:bg-emerald-500/25"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Next: {nextLesson.title}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                )}
               </div>
 
-              <p className="text-xs leading-relaxed text-ink-subtle">
-                Edit your code on the right, use{' '}
-                <span className="font-mono text-ink-muted">Run</span> to test
-                freely, then click{' '}
-                <span className="font-mono text-emerald-300">Check Code</span>{' '}
-                to run automated assertions.
-              </p>
+              {/* Zeigarnik Next-Lesson Unlock Card */}
+              {isCompleted && nextLesson && (
+                <button
+                  type="button"
+                  onClick={() => onSelectLesson(nextLesson.id)}
+                  className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-emerald-400/40 bg-emerald-500/10 p-3.5 text-left transition-all hover:border-emerald-400/75 hover:bg-emerald-500/15"
+                >
+                  <div className="space-y-0.5">
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-emerald-300">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      Unlock Next Lesson → {nextLesson.title}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {nextLesson.teaser}
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 text-emerald-300 transition-transform group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+
+              {isCompleted && !nextLesson && (
+                <div className="flex items-center gap-2.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-3 text-xs text-emerald-200">
+                  <Trophy className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                  <span>
+                    Track complete! You mastered all {lessons.length} core Python
+                    lessons.
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>

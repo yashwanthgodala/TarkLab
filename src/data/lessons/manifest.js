@@ -1,7 +1,22 @@
 export const LESSON_MANIFEST = [
-  { id: '01-variables', order: 1, title: 'Variables & Print' },
-  { id: '02-conditionals', order: 2, title: 'If / Else Logic' },
-  { id: '03-loops', order: 3, title: 'For Loops' },
+  {
+    id: '01-variables',
+    order: 1,
+    title: 'Variables & Print',
+    teaser: 'Master name binding and clean output formatting.',
+  },
+  {
+    id: '02-conditionals',
+    order: 2,
+    title: 'If / Else Logic',
+    teaser: 'Write crash-proof boundary guards with O(1) branching.',
+  },
+  {
+    id: '03-loops',
+    order: 3,
+    title: 'For Loops',
+    teaser: 'Compute aggregates in a single O(n) pass with O(1) space.',
+  },
 ];
 
 const LESSON_LOADERS = {

@@ -3,32 +3,48 @@
   "order": 3,
   "title": "For Loops",
   "stage1": {
-    "heading": "Repeat work cleanly",
-    "summary": "A `for` loop repeats a block of code once for each item in a sequence. Combined with `range(start, stop)` and an accumulator variable like `total = 0`, you can sum or process values in a few lines.",
+    "heading": "Process sequences in a single pass",
+    "summary": "A `for` loop steps through each item once. Paired with an accumulator (`total = 0`) and `range(start, stop)`, you can solve classic array/math problems in O(n) time and O(1) extra space.",
     "snippet": "total = 0\nfor n in range(1, 5):\n    total += n\nprint(f\"Sum 1..4 = {total}\")",
-    "takeaway": "`range(start, stop)` includes `start` and stops right BEFORE `stop`."
+    "takeaway": "`range(start, stop)` includes `start`, excludes `stop`, and produces an empty range cleanly when `start >= stop`."
   },
   "stage2": {
-    "question": "What number will be printed when this loop finishes?",
-    "snippet": "total = 0\nfor n in range(1, 4):\n    total = total + n\nprint(total)",
+    "question": "Edge-case + complexity check: what does `sum_evens(0)` return, and what is its Big-O?",
+    "snippet": "def sum_evens(limit):\n    total = 0\n    for n in range(1, limit + 1):\n        if n % 2 == 0:\n            total += n\n    return total",
     "options": [
-      "3",
-      "6",
-      "10",
-      "4"
+      "0 — O(n) time · O(1) space",
+      "0 — O(1) time · O(n) space",
+      "ValueError on range — O(n) time",
+      "2 — O(n²) time · O(1) space"
     ],
-    "correctIndex": 1,
-    "explanation": "range(1, 4) yields 1, 2, and 3 (it stops before 4). Adding them gives 1 + 2 + 3 = 6."
+    "correctIndex": 0,
+    "explanation": "range(1, 1) is empty so the loop runs 0 times and returns 0. For positive limit n, it makes one pass using only one integer variable: O(n) time, O(1) space."
   },
   "stage3": {
-    "prompt": "Write a function `sum_evens(limit)` that returns the sum of all even numbers from `1` up to and **including** `limit`. For example, `sum_evens(6)` should return `12` (`2 + 4 + 6`).",
-    "hint": "Use `range(1, limit + 1)` to include `limit`, and check `n % 2 == 0` to test whether `n` is even.",
+    "patternTag": "Single Pass O(n)",
+    "timeComplexity": "O(n) time · O(1) space",
+    "prompt": "Write a function `sum_evens(limit)` that returns the sum of all even numbers from `1` up to and **including** `limit`. Return `0` if `limit < 2`.",
     "starterCode": "def sum_evens(limit):\n    total = 0\n    # Add every even number from 1 through limit (inclusive)\n    return total\n\nprint(sum_evens(6))",
-    "tests": "assert 'sum_evens' in globals() and callable(sum_evens), 'Define a function named `sum_evens(limit)`.'\nfor _limit, _expected in [(6, 12), (10, 30), (2, 2), (1, 0), (0, 0), (7, 12)]:\n    _actual = sum_evens(_limit)\n    assert _actual == _expected, f'sum_evens({_limit}) expected {_expected} but got {_actual!r}.'"
+    "visibleTests": [
+      { "kind": "Normal", "label": "`sum_evens(6)` → `12`, `sum_evens(10)` → `30`" },
+      { "kind": "Boundary", "label": "`sum_evens(2)` → `2`, `sum_evens(1)` → `0`, `sum_evens(0)` → `0`" },
+      { "kind": "Edge", "label": "Negative & odd limits: `(-4)` → `0`, `(7)` → `12`, `(100)` → `2550`" }
+    ],
+    "hints": [
+      {
+        "label": "Hint 1: Conceptual",
+        "text": "Walk through each integer from `1` to `limit` inclusive. If `limit` is below `2`, your loop should safely contribute nothing and return `0`."
+      },
+      {
+        "label": "Hint 2: Pattern",
+        "text": "Use `range(1, limit + 1)` with `if n % 2 == 0:` — or step directly over evens using `range(2, limit + 1, 2)` for half the iterations!"
+      }
+    ],
+    "tests": "assert 'sum_evens' in globals() and callable(sum_evens), 'Define a function named `sum_evens(limit)`.'\nfor _limit, _expected in [(-4, 0), (0, 0), (1, 0), (2, 2), (6, 12), (7, 12), (10, 30), (100, 2550)]:\n    _actual = sum_evens(_limit)\n    assert _actual == _expected, f'sum_evens({_limit}) expected {_expected} but got {_actual!r}.'"
   },
   "runningNote": {
-    "definition": "A for loop iterates over every value in a sequence or range, repeating its indented body.",
+    "definition": "A for loop iterates over each value in a sequence or range, commonly using an O(1) accumulator.",
     "syntax": "total = 0\nfor n in range(1, limit + 1):\n    if n % 2 == 0:\n        total += n",
-    "commonTrap": "Off-by-one bug: `range(1, limit)` excludes `limit`. Use `range(1, limit + 1)` to include it."
+    "commonTrap": "Off-by-one bug: `range(1, limit)` skips `limit`. Use `range(1, limit + 1)` to include it."
   }
 }

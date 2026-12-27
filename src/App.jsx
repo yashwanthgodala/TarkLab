@@ -1,29 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Snowflake, Zap } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import LessonPanel from './components/LessonPanel.jsx';
 import WorkspacePanel from './components/WorkspacePanel.jsx';
 import { LESSON_MANIFEST, loadLesson } from './data/lessons/manifest.js';
-
-const COMPLETED_STORAGE_KEY = 'tarklab_completed_lessons';
-const UNLOCKED_STORAGE_KEY = 'tarklab_unlocked_stage3';
-
-function readStoredIds(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeStoredIds(key, ids) {
-  try {
-    localStorage.setItem(key, JSON.stringify(ids));
-  } catch {
-    // Ignore storage quota or privacy mode errors
-  }
-}
+import { useProgress } from './hooks/useProgress.js';
 
 export default function App() {
   const [activeLessonId, setActiveLessonId] = useState(LESSON_MANIFEST[0].id);
@@ -32,13 +13,27 @@ export default function App() {
   const [isLoadingLesson, setIsLoadingLesson] = useState(true);
   const [lessonError, setLessonError] = useState(null);
   const [code, setCode] = useState('print("Welcome to TarkLab!")');
+  const [celebrateKey, setCelebrateKey] = useState(0);
+  const [xpToast, setXpToast] = useState(null);
 
-  const [completedLessons, setCompletedLessons] = useState(() =>
-    readStoredIds(COMPLETED_STORAGE_KEY)
-  );
-  const [unlockedStage3, setUnlockedStage3] = useState(() =>
-    readStoredIds(UNLOCKED_STORAGE_KEY)
-  );
+  const {
+    completedLessons,
+    unlockedStage3,
+    xp,
+    streak,
+    streakFreezes,
+    hintUsage,
+    unlockStage3,
+    recordHintRevealed,
+    completeLesson,
+  } = useProgress();
+
+  // Auto-dismiss CSS-only XP toast after animation finishes
+  useEffect(() => {
+    if (!xpToast) return;
+    const timer = setTimeout(() => setXpToast(null), 3300);
+    return () => clearTimeout(timer);
+  }, [xpToast]);
 
   // Dynamically load ONLY the active lesson JSON chunk
   useEffect(() => {
@@ -64,10 +59,21 @@ export default function App() {
     };
   }, [activeLessonId]);
 
-  const handleSelectLesson = useCallback((lessonId) => {
-    setActiveLessonId(lessonId);
-    setActiveStage(1);
-  }, []);
+  const handleSelectLesson = useCallback(
+    (lessonId) => {
+      const idx = LESSON_MANIFEST.findIndex((item) => item.id === lessonId);
+      if (idx < 0) return;
+
+      // Strict sequential mastery lock: Lesson N+1 requires Lesson N complete
+      const isUnlocked =
+        idx === 0 || completedLessons.includes(LESSON_MANIFEST[idx - 1].id);
+      if (!isUnlocked) return;
+
+      setActiveLessonId(lessonId);
+      setActiveStage(1);
+    },
+    [completedLessons]
+  );
 
   const handleSelectStage = useCallback(
     (stage) => {
@@ -87,27 +93,39 @@ export default function App() {
     [activeLessonId, unlockedStage3, completedLessons, lesson]
   );
 
-  const handlePassStage2 = useCallback((lessonId) => {
-    setUnlockedStage3((prev) => {
-      if (prev.includes(lessonId)) return prev;
-      const next = [...prev, lessonId];
-      writeStoredIds(UNLOCKED_STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
-
   const handleChallengePass = useCallback(() => {
-    setCompletedLessons((prev) => {
-      if (prev.includes(activeLessonId)) return prev;
-      const next = [...prev, activeLessonId];
-      writeStoredIds(COMPLETED_STORAGE_KEY, next);
-      return next;
-    });
-  }, [activeLessonId]);
+    const reward = completeLesson(activeLessonId);
+    const pulseId = Date.now();
+    setCelebrateKey(pulseId);
+
+    if (reward.xpAwarded > 0) {
+      setXpToast({
+        id: pulseId,
+        amount: reward.xpAwarded,
+        label: reward.rewardLabel,
+        usedFreeze: reward.streakUsedFreeze,
+      });
+    } else if (reward.streakUsedFreeze) {
+      setXpToast({
+        id: pulseId,
+        amount: 0,
+        label: 'Streak Freeze saved your streak!',
+        usedFreeze: true,
+      });
+    }
+
+    return reward;
+  }, [activeLessonId, completeLesson]);
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink md:h-screen md:overflow-hidden">
-      <Navbar />
+      <Navbar
+        xp={xp}
+        streak={streak}
+        streakFreezes={streakFreezes}
+        completedCount={completedLessons.length}
+        totalLessons={LESSON_MANIFEST.length}
+      />
 
       <main className="flex flex-1 flex-col md:min-h-0 md:flex-row">
         <LessonPanel
@@ -119,9 +137,12 @@ export default function App() {
           activeStage={activeStage}
           completedLessons={completedLessons}
           stage3Unlocked={unlockedStage3.includes(activeLessonId)}
+          hintsUsedForLesson={hintUsage[activeLessonId] ?? 0}
+          celebrateKey={celebrateKey}
           onSelectLesson={handleSelectLesson}
           onSelectStage={handleSelectStage}
-          onPassStage2={handlePassStage2}
+          onPassStage2={unlockStage3}
+          onRevealHint={recordHintRevealed}
           onLoadCode={setCode}
         />
         <WorkspacePanel
@@ -133,6 +154,29 @@ export default function App() {
           onChallengePass={handleChallengePass}
         />
       </main>
+
+      {/* CSS-only Variable-Reward XP Toast */}
+      {xpToast && (
+        <div
+          key={xpToast.id}
+          role="status"
+          aria-live="polite"
+          className="animate-xp-toast pointer-events-none fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-lg border border-emerald-400/45 bg-surface-elevated px-3.5 py-2.5 text-xs font-medium text-emerald-200 shadow-lg shadow-black/40"
+        >
+          {xpToast.usedFreeze && xpToast.amount === 0 ? (
+            <Snowflake className="h-4 w-4 text-sky-300" aria-hidden="true" />
+          ) : (
+            <Zap className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          )}
+          <span>
+            {xpToast.amount > 0 ? `+${xpToast.amount} XP — ` : ''}
+            {xpToast.label}
+            {xpToast.usedFreeze && xpToast.amount > 0
+              ? ' · Streak Freeze saved your streak!'
+              : ''}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,32 +3,48 @@
   "order": 2,
   "title": "If / Else Logic",
   "stage1": {
-    "heading": "Make decisions in code",
-    "summary": "Conditionals let Python choose one path based on whether a test is True or False. Python checks `if` and `elif` top-to-bottom and runs ONLY the first branch that matches.",
+    "heading": "Guard edge cases first",
+    "summary": "Conditionals let Python choose one branch top-to-bottom. In interviews, checking boundary and empty-input guards first keeps logic readable and prevents crashes.",
     "snippet": "temperature = 28\nif temperature >= 30:\n    print(\"Hot day\")\nelif temperature >= 20:\n    print(\"Warm day\")\nelse:\n    print(\"Cool day\")",
-    "takeaway": "Use `=` to assign a variable, `==` to compare two values, and indent each branch consistently (4 spaces)."
+    "takeaway": "Python's `and` operator short-circuits: if the left side is `False`, the right side is never evaluated."
   },
   "stage2": {
-    "question": "If `score = 75`, what will this code print?",
-    "snippet": "score = 75\nif score >= 90:\n    result = \"A\"\nelif score >= 70:\n    result = \"B\"\nelif score >= 50:\n    result = \"C\"\nelse:\n    result = \"F\"\nprint(result)",
+    "question": "Edge-case dry run: what happens when `nums` is an empty list `[]`?",
+    "snippet": "def first_positive(nums):\n    if len(nums) > 0 and nums[0] > 0:\n        return nums[0]\n    return 0\n\nprint(first_positive([]))",
     "options": [
-      "A",
-      "B",
-      "C",
-      "B then C"
+      "IndexError crashes on nums[0]",
+      "Prints 0 safely because `and` short-circuits",
+      "Prints None",
+      "Prints True"
     ],
     "correctIndex": 1,
-    "explanation": "75 is not >= 90, so Python moves to the first elif (75 >= 70), sets result to \"B\", and skips all remaining branches."
+    "explanation": "Because `len(nums) > 0` is False, Python stops evaluating the `and` expression immediately and never touches `nums[0]`, returning 0 safely."
   },
   "stage3": {
+    "patternTag": "Boundary Guards",
+    "timeComplexity": "O(1) time · O(1) space",
     "prompt": "Write a function `classify_number(n)` that **returns** `\"positive\"` when `n > 0`, `\"negative\"` when `n < 0`, and `\"zero\"` when `n == 0`.",
-    "hint": "Use `return`, not `print()`, inside `classify_number(n)` so tests can check the returned value.",
     "starterCode": "def classify_number(n):\n    # Return \"positive\", \"negative\", or \"zero\"\n    pass\n\nprint(classify_number(-3))\nprint(classify_number(0))\nprint(classify_number(7))",
-    "tests": "assert 'classify_number' in globals() and callable(classify_number), 'Define a function named `classify_number(n)`.'\nfor _val, _expected in [(-10, 'negative'), (-1, 'negative'), (0, 'zero'), (1, 'positive'), (42, 'positive')]:\n    _actual = classify_number(_val)\n    assert isinstance(_actual, str), f'classify_number({_val}) should return a string, got {type(_actual).__name__}.'\n    assert _actual.strip().lower() == _expected, f'For n={_val}, expected \"{_expected}\" but got {_actual!r}.'"
+    "visibleTests": [
+      { "kind": "Normal", "label": "`classify_number(7)` → `\"positive\"`, `(-3)` → `\"negative\"`" },
+      { "kind": "Boundary", "label": "`classify_number(0)` → `\"zero\"`, `(-1)` → `\"negative\"`, `(1)` → `\"positive\"`" },
+      { "kind": "Edge", "label": "Huge integers like `-10**9` and `10**9` return a `str`" }
+    ],
+    "hints": [
+      {
+        "label": "Hint 1: Conceptual",
+        "text": "There are three mutually exclusive cases (`>`, `<`, and `== 0`). Use `return` so callers receive the label instead of only printing it."
+      },
+      {
+        "label": "Hint 2: Pattern",
+        "text": "Structure it as an `if / elif / else` guard chain. Checking `n > 0` and `n < 0` leaves `0` cleanly for the final `else` branch."
+      }
+    ],
+    "tests": "assert 'classify_number' in globals() and callable(classify_number), 'Define a function named `classify_number(n)`.'\nfor _val, _expected in [(-10**9, 'negative'), (-10, 'negative'), (-1, 'negative'), (0, 'zero'), (1, 'positive'), (42, 'positive'), (10**9, 'positive')]:\n    _actual = classify_number(_val)\n    assert isinstance(_actual, str), f'classify_number({_val}) must return a string, got {type(_actual).__name__}.'\n    assert _actual.strip().lower() == _expected, f'For n={_val}, expected \"{_expected}\" but got {_actual!r}.'"
   },
   "runningNote": {
-    "definition": "if / elif / else runs the first branch whose condition evaluates to True.",
-    "syntax": "if x > 0:\n    return \"positive\"\nelif x < 0:\n    return \"negative\"\nelse:\n    return \"zero\"",
-    "commonTrap": "Using `=` (assignment) instead of `==` (comparison), or forgetting the colon `:` at the end of a condition."
+    "definition": "if / elif / else runs the first matching branch; `and` / `or` short-circuit left-to-right.",
+    "syntax": "if n > 0:\n    return \"positive\"\nelif n < 0:\n    return \"negative\"\nreturn \"zero\"",
+    "commonTrap": "Using `=` instead of `==`, or forgetting to guard empty/zero boundaries before indexing."
   }
 }

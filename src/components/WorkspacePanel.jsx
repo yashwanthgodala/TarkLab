@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
   FileCode2,
   Loader2,
   Play,
+  Sparkles,
   Square,
   SquareTerminal,
   Trash2,
@@ -82,12 +83,19 @@ export default function WorkspacePanel({
   challengeTests,
   lessonTitle,
   onChallengePass,
+  onOpenTutor,
+  onTerminalErrorChange,
 }) {
   const [hasRun, setHasRun] = useState(false);
   const [checkResult, setCheckResult] = useState(null);
 
   const { status, output, error, runCode, clearOutput, stopAndReset } =
     usePyodide();
+
+  // Keep parent informed of the latest terminal error for Tark AI context
+  useEffect(() => {
+    onTerminalErrorChange?.(error || '');
+  }, [error, onTerminalErrorChange]);
 
   const statusInfo = STATUS_META[status] ?? STATUS_META.loading;
   const canRun = status === 'ready' || status === 'error';
@@ -199,6 +207,16 @@ export default function WorkspacePanel({
                 <span>Check Code</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={onOpenTutor}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-violet-400/35 bg-violet-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-violet-200 transition-colors hover:border-violet-400/65 hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+              title="Open Tark AI (Socratic hints, no spoilers)"
+            >
+              <Sparkles className="h-3 w-3 text-violet-300" aria-hidden="true" />
+              <span className="hidden sm:inline">Ask Tark AI</span>
+            </button>
           </div>
         </div>
 

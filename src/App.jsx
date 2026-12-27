@@ -9,6 +9,7 @@ import { useProgress } from './hooks/useProgress.js';
 const RunningNotesDrawer = lazy(() =>
   import('./components/RunningNotesDrawer.jsx')
 );
+const TutorDrawer = lazy(() => import('./components/TutorDrawer.jsx'));
 
 const SOLUTIONS_STORAGE_KEY = 'tarklab_solutions';
 
@@ -43,6 +44,9 @@ export default function App() {
   const [solutions, setSolutions] = useState(readStoredSolutions);
   const [hasOpenedNotes, setHasOpenedNotes] = useState(false);
   const [isNotesOpen, setIsNotesOpen] = useState(false);
+  const [hasOpenedTutor, setHasOpenedTutor] = useState(false);
+  const [isTutorOpen, setIsTutorOpen] = useState(false);
+  const [terminalError, setTerminalError] = useState('');
 
   const {
     completedLessons,
@@ -88,6 +92,7 @@ export default function App() {
   }, [activeLessonId]);
 
   const handleOpenNotes = useCallback(() => {
+    setIsTutorOpen(false);
     if (!hasOpenedNotes) {
       setHasOpenedNotes(true);
       requestAnimationFrame(() => setIsNotesOpen(true));
@@ -98,6 +103,20 @@ export default function App() {
 
   const handleCloseNotes = useCallback(() => {
     setIsNotesOpen(false);
+  }, []);
+
+  const handleOpenTutor = useCallback(() => {
+    setIsNotesOpen(false);
+    if (!hasOpenedTutor) {
+      setHasOpenedTutor(true);
+      requestAnimationFrame(() => setIsTutorOpen(true));
+    } else {
+      setIsTutorOpen(true);
+    }
+  }, [hasOpenedTutor]);
+
+  const handleCloseTutor = useCallback(() => {
+    setIsTutorOpen(false);
   }, []);
 
   const handleSelectLesson = useCallback(
@@ -206,6 +225,8 @@ export default function App() {
           challengeTests={lesson?.stage3?.tests ?? ''}
           lessonTitle={lesson?.title ?? ''}
           onChallengePass={handleChallengePass}
+          onOpenTutor={handleOpenTutor}
+          onTerminalErrorChange={setTerminalError}
         />
       </main>
 
@@ -217,6 +238,23 @@ export default function App() {
             lessons={LESSON_MANIFEST}
             completedLessons={completedLessons}
             solutions={solutions}
+          />
+        </Suspense>
+      )}
+
+      {hasOpenedTutor && (
+        <Suspense fallback={null}>
+          <TutorDrawer
+            isOpen={isTutorOpen}
+            onClose={handleCloseTutor}
+            lessonTitle={lesson?.title ?? ''}
+            prompt={
+              activeStage === 3
+                ? lesson?.stage3?.prompt ?? ''
+                : lesson?.stage1?.summary ?? ''
+            }
+            userCode={code}
+            terminalError={terminalError}
           />
         </Suspense>
       )}

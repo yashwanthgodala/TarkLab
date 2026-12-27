@@ -110,7 +110,7 @@ export default function WorkspacePanel({
     if (!result) return;
 
     if (!result.error) {
-      const reward = onChallengePass();
+      const reward = onChallengePass(code);
       const xpSuffix =
         reward && reward.xpAwarded > 0
           ? ` (+${reward.xpAwarded} XP — ${reward.rewardLabel})`

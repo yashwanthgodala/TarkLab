@@ -1,10 +1,34 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Snowflake, Zap } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import LessonPanel from './components/LessonPanel.jsx';
 import WorkspacePanel from './components/WorkspacePanel.jsx';
 import { LESSON_MANIFEST, loadLesson } from './data/lessons/manifest.js';
 import { useProgress } from './hooks/useProgress.js';
+
+const RunningNotesDrawer = lazy(() =>
+  import('./components/RunningNotesDrawer.jsx')
+);
+
+const SOLUTIONS_STORAGE_KEY = 'tarklab_solutions';
+
+function readStoredSolutions() {
+  try {
+    const raw = localStorage.getItem(SOLUTIONS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredSolutions(solutions) {
+  try {
+    localStorage.setItem(SOLUTIONS_STORAGE_KEY, JSON.stringify(solutions));
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+}
 
 export default function App() {
   const [activeLessonId, setActiveLessonId] = useState(LESSON_MANIFEST[0].id);
@@ -15,6 +39,10 @@ export default function App() {
   const [code, setCode] = useState('print("Welcome to TarkLab!")');
   const [celebrateKey, setCelebrateKey] = useState(0);
   const [xpToast, setXpToast] = useState(null);
+
+  const [solutions, setSolutions] = useState(readStoredSolutions);
+  const [hasOpenedNotes, setHasOpenedNotes] = useState(false);
+  const [isNotesOpen, setIsNotesOpen] = useState(false);
 
   const {
     completedLessons,
@@ -59,6 +87,19 @@ export default function App() {
     };
   }, [activeLessonId]);
 
+  const handleOpenNotes = useCallback(() => {
+    if (!hasOpenedNotes) {
+      setHasOpenedNotes(true);
+      requestAnimationFrame(() => setIsNotesOpen(true));
+    } else {
+      setIsNotesOpen(true);
+    }
+  }, [hasOpenedNotes]);
+
+  const handleCloseNotes = useCallback(() => {
+    setIsNotesOpen(false);
+  }, []);
+
   const handleSelectLesson = useCallback(
     (lessonId) => {
       const idx = LESSON_MANIFEST.findIndex((item) => item.id === lessonId);
@@ -93,29 +134,41 @@ export default function App() {
     [activeLessonId, unlockedStage3, completedLessons, lesson]
   );
 
-  const handleChallengePass = useCallback(() => {
-    const reward = completeLesson(activeLessonId);
-    const pulseId = Date.now();
-    setCelebrateKey(pulseId);
+  const handleChallengePass = useCallback(
+    (passingCode) => {
+      // Save the learner's latest passing code for their Running Notes vault
+      if (typeof passingCode === 'string') {
+        setSolutions((prev) => {
+          const next = { ...prev, [activeLessonId]: passingCode };
+          writeStoredSolutions(next);
+          return next;
+        });
+      }
 
-    if (reward.xpAwarded > 0) {
-      setXpToast({
-        id: pulseId,
-        amount: reward.xpAwarded,
-        label: reward.rewardLabel,
-        usedFreeze: reward.streakUsedFreeze,
-      });
-    } else if (reward.streakUsedFreeze) {
-      setXpToast({
-        id: pulseId,
-        amount: 0,
-        label: 'Streak Freeze saved your streak!',
-        usedFreeze: true,
-      });
-    }
+      const reward = completeLesson(activeLessonId);
+      const pulseId = Date.now();
+      setCelebrateKey(pulseId);
 
-    return reward;
-  }, [activeLessonId, completeLesson]);
+      if (reward.xpAwarded > 0) {
+        setXpToast({
+          id: pulseId,
+          amount: reward.xpAwarded,
+          label: reward.rewardLabel,
+          usedFreeze: reward.streakUsedFreeze,
+        });
+      } else if (reward.streakUsedFreeze) {
+        setXpToast({
+          id: pulseId,
+          amount: 0,
+          label: 'Streak Freeze saved your streak!',
+          usedFreeze: true,
+        });
+      }
+
+      return reward;
+    },
+    [activeLessonId, completeLesson]
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink md:h-screen md:overflow-hidden">
@@ -125,6 +178,7 @@ export default function App() {
         streakFreezes={streakFreezes}
         completedCount={completedLessons.length}
         totalLessons={LESSON_MANIFEST.length}
+        onOpenNotes={handleOpenNotes}
       />
 
       <main className="flex flex-1 flex-col md:min-h-0 md:flex-row">
@@ -154,6 +208,18 @@ export default function App() {
           onChallengePass={handleChallengePass}
         />
       </main>
+
+      {hasOpenedNotes && (
+        <Suspense fallback={null}>
+          <RunningNotesDrawer
+            isOpen={isNotesOpen}
+            onClose={handleCloseNotes}
+            lessons={LESSON_MANIFEST}
+            completedLessons={completedLessons}
+            solutions={solutions}
+          />
+        </Suspense>
+      )}
 
       {/* CSS-only Variable-Reward XP Toast */}
       {xpToast && (

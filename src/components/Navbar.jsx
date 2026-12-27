@@ -6,6 +6,7 @@ export default function Navbar({
   streakFreezes = 1,
   completedCount = 0,
   totalLessons = 3,
+  onOpenNotes,
 }) {
   const progressPercent =
     totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
@@ -57,12 +58,15 @@ export default function Navbar({
 
           <button
             type="button"
+            onClick={onOpenNotes}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-slate-500 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            title="Running Notes panel (coming soon)"
-            aria-disabled="true"
+            title={`Open Running Notes (${completedCount}/${totalLessons} unlocked)`}
           >
             <NotebookPen className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span className="hidden sm:inline">Running Notes</span>
+            <span className="rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink-muted tabular-nums">
+              {completedCount}/{totalLessons}
+            </span>
           </button>
         </div>
       </div>

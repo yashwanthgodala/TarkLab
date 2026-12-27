@@ -1,0 +1,34 @@
+{
+  "id": "02-conditionals",
+  "order": 2,
+  "title": "If / Else Logic",
+  "stage1": {
+    "heading": "Make decisions in code",
+    "summary": "Conditionals let Python choose one path based on whether a test is True or False. Python checks `if` and `elif` top-to-bottom and runs ONLY the first branch that matches.",
+    "snippet": "temperature = 28\nif temperature >= 30:\n    print(\"Hot day\")\nelif temperature >= 20:\n    print(\"Warm day\")\nelse:\n    print(\"Cool day\")",
+    "takeaway": "Use `=` to assign a variable, `==` to compare two values, and indent each branch consistently (4 spaces)."
+  },
+  "stage2": {
+    "question": "If `score = 75`, what will this code print?",
+    "snippet": "score = 75\nif score >= 90:\n    result = \"A\"\nelif score >= 70:\n    result = \"B\"\nelif score >= 50:\n    result = \"C\"\nelse:\n    result = \"F\"\nprint(result)",
+    "options": [
+      "A",
+      "B",
+      "C",
+      "B then C"
+    ],
+    "correctIndex": 1,
+    "explanation": "75 is not >= 90, so Python moves to the first elif (75 >= 70), sets result to \"B\", and skips all remaining branches."
+  },
+  "stage3": {
+    "prompt": "Write a function `classify_number(n)` that **returns** `\"positive\"` when `n > 0`, `\"negative\"` when `n < 0`, and `\"zero\"` when `n == 0`.",
+    "hint": "Use `return`, not `print()`, inside `classify_number(n)` so tests can check the returned value.",
+    "starterCode": "def classify_number(n):\n    # Return \"positive\", \"negative\", or \"zero\"\n    pass\n\nprint(classify_number(-3))\nprint(classify_number(0))\nprint(classify_number(7))",
+    "tests": "assert 'classify_number' in globals() and callable(classify_number), 'Define a function named `classify_number(n)`.'\nfor _val, _expected in [(-10, 'negative'), (-1, 'negative'), (0, 'zero'), (1, 'positive'), (42, 'positive')]:\n    _actual = classify_number(_val)\n    assert isinstance(_actual, str), f'classify_number({_val}) should return a string, got {type(_actual).__name__}.'\n    assert _actual.strip().lower() == _expected, f'For n={_val}, expected \"{_expected}\" but got {_actual!r}.'"
+  },
+  "runningNote": {
+    "definition": "if / elif / else runs the first branch whose condition evaluates to True.",
+    "syntax": "if x > 0:\n    return \"positive\"\nelif x < 0:\n    return \"negative\"\nelse:\n    return \"zero\"",
+    "commonTrap": "Using `=` (assignment) instead of `==` (comparison), or forgetting the colon `:` at the end of a condition."
+  }
+}

@@ -1,17 +1,18 @@
 import { lazy, Suspense, useState } from 'react';
 import {
+  CheckCircle2,
+  ClipboardCheck,
   FileCode2,
   Loader2,
   Play,
   Square,
   SquareTerminal,
   Trash2,
+  XCircle,
 } from 'lucide-react';
 import { usePyodide } from '../hooks/usePyodide.js';
 
 const CodeEditor = lazy(() => import('./CodeEditor.jsx'));
-
-const INITIAL_CODE = 'print("Welcome to TarkLab!")';
 
 const STATUS_META = {
   loading: {
@@ -36,6 +37,21 @@ const STATUS_META = {
   },
 };
 
+function buildGradingScript(userCode, tests) {
+  return [
+    'import io as _tarklab_io, contextlib as _tarklab_ctx',
+    '_tarklab_ns = {}',
+    '_tarklab_buf = _tarklab_io.StringIO()',
+    'with _tarklab_ctx.redirect_stdout(_tarklab_buf):',
+    `    exec(compile(${JSON.stringify(userCode)}, "<main.py>", "exec"), _tarklab_ns)`,
+    '_tarklab_output = _tarklab_buf.getvalue()',
+    'if _tarklab_output:',
+    '    print(_tarklab_output, end="")',
+    '_tarklab_ns["_tarklab_output"] = _tarklab_output',
+    `exec(compile(${JSON.stringify(tests)}, "<checks.py>", "exec"), _tarklab_ns)`,
+  ].join('\n');
+}
+
 function EditorSkeleton() {
   return (
     <div
@@ -59,9 +75,16 @@ function EditorSkeleton() {
   );
 }
 
-export default function WorkspacePanel() {
-  const [code, setCode] = useState(INITIAL_CODE);
+export default function WorkspacePanel({
+  code,
+  onCodeChange,
+  isChallengeStage,
+  challengeTests,
+  lessonTitle,
+  onChallengePass,
+}) {
   const [hasRun, setHasRun] = useState(false);
+  const [checkResult, setCheckResult] = useState(null);
 
   const { status, output, error, runCode, clearOutput, stopAndReset } =
     usePyodide();
@@ -73,16 +96,42 @@ export default function WorkspacePanel() {
   const handleRun = () => {
     if (!canRun) return;
     setHasRun(true);
+    setCheckResult(null);
     runCode(code);
+  };
+
+  const handleCheckCode = async () => {
+    if (!canRun || !challengeTests) return;
+    setHasRun(true);
+    setCheckResult(null);
+
+    const script = buildGradingScript(code, challengeTests);
+    const result = await runCode(script);
+    if (!result) return;
+
+    if (!result.error) {
+      setCheckResult({
+        passed: true,
+        message: `All checks passed! "${lessonTitle}" marked complete.`,
+      });
+      onChallengePass();
+    } else {
+      setCheckResult({
+        passed: false,
+        message: 'Some checks failed — review the error details below and try again.',
+      });
+    }
   };
 
   const handleClear = () => {
     setHasRun(false);
+    setCheckResult(null);
     clearOutput();
   };
 
   const handleStop = () => {
     setHasRun(false);
+    setCheckResult(null);
     stopAndReset();
   };
 
@@ -100,34 +149,53 @@ export default function WorkspacePanel() {
     >
       {/* Code Editor — Top 65% */}
       <div className="flex min-h-[300px] flex-col border-b border-border-subtle md:min-h-0 md:basis-[65%]">
-        <div className="flex h-10 shrink-0 items-center justify-between border-b border-border-subtle bg-surface-elevated/60 px-3">
+        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3">
           <div className="flex h-full items-center gap-2 border-b-2 border-accent px-1.5 font-mono text-xs text-ink">
             <FileCode2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>main.py</span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleRun}
-            disabled={!canRun}
-            className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
-              canRun
-                ? 'cursor-pointer border-sky-400/40 bg-sky-400/15 text-sky-200 hover:border-sky-400/70 hover:bg-sky-400/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-                : 'cursor-not-allowed border-border-subtle bg-surface text-ink-subtle'
-            }`}
-            title={
-              status === 'loading'
-                ? 'Waiting for Python runtime to load...'
-                : 'Run Python (Ctrl+Enter / Cmd+Enter)'
-            }
-          >
-            {status === 'loading' || status === 'running' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-            ) : (
-              <Play className="h-3 w-3" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRun}
+              disabled={!canRun}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
+                canRun
+                  ? 'cursor-pointer border-sky-400/40 bg-sky-400/15 text-sky-200 hover:border-sky-400/70 hover:bg-sky-400/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+                  : 'cursor-not-allowed border-border-subtle bg-surface text-ink-subtle'
+              }`}
+              title={
+                status === 'loading'
+                  ? 'Waiting for Python runtime to load...'
+                  : 'Run Python (Ctrl+Enter / Cmd+Enter)'
+              }
+            >
+              {status === 'loading' || status === 'running' ? (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              ) : (
+                <Play className="h-3 w-3" aria-hidden="true" />
+              )}
+              <span>{status === 'running' ? 'Running' : 'Run'}</span>
+            </button>
+
+            {isChallengeStage && (
+              <button
+                type="button"
+                onClick={handleCheckCode}
+                disabled={!canRun || !challengeTests}
+                className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 font-mono text-[11px] font-medium transition-colors ${
+                  canRun && challengeTests
+                    ? 'cursor-pointer border-emerald-400/45 bg-emerald-500/15 text-emerald-200 hover:border-emerald-400/75 hover:bg-emerald-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400'
+                    : 'cursor-not-allowed border-border-subtle bg-surface text-ink-subtle'
+                }`}
+                title="Run automated challenge assertions against your code"
+              >
+                <ClipboardCheck className="h-3 w-3" aria-hidden="true" />
+                <span>Check Code</span>
+              </button>
             )}
-            <span>{status === 'running' ? 'Running' : 'Run'}</span>
-          </button>
+          </div>
         </div>
 
         <div
@@ -135,7 +203,7 @@ export default function WorkspacePanel() {
           onKeyDownCapture={handleEditorKeyDownCapture}
         >
           <Suspense fallback={<EditorSkeleton />}>
-            <CodeEditor value={code} onChange={(nextValue) => setCode(nextValue)} />
+            <CodeEditor value={code} onChange={onCodeChange} />
           </Suspense>
         </div>
       </div>
@@ -181,9 +249,9 @@ export default function WorkspacePanel() {
             <button
               type="button"
               onClick={handleClear}
-              disabled={!output && !error && !hasRun}
+              disabled={!output && !error && !hasRun && !checkResult}
               className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] transition-colors ${
-                output || error || hasRun
+                output || error || hasRun || checkResult
                   ? 'cursor-pointer border-border-subtle bg-surface text-ink-muted hover:border-slate-500 hover:text-ink'
                   : 'cursor-not-allowed border-border-subtle bg-surface/60 text-ink-subtle/70'
               }`}
@@ -199,6 +267,23 @@ export default function WorkspacePanel() {
           <p className="mb-2 text-ink-subtle">
             <span className="text-accent">$</span> python3 main.py
           </p>
+
+          {checkResult && (
+            <div
+              className={`mb-2.5 flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${
+                checkResult.passed
+                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
+                  : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
+              }`}
+            >
+              {checkResult.passed ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              ) : (
+                <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
+              )}
+              <span>{checkResult.message}</span>
+            </div>
+          )}
 
           {status === 'running' && (
             <p className="text-ink-muted">Executing...</p>
@@ -216,7 +301,7 @@ export default function WorkspacePanel() {
             </pre>
           )}
 
-          {!output && !error && status !== 'running' && (
+          {!output && !error && !checkResult && status !== 'running' && (
             <p className="text-ink-subtle">
               {hasRun
                 ? '(program finished with no output)'

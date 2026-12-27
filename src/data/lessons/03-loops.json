@@ -1,0 +1,34 @@
+{
+  "id": "03-loops",
+  "order": 3,
+  "title": "For Loops",
+  "stage1": {
+    "heading": "Repeat work cleanly",
+    "summary": "A `for` loop repeats a block of code once for each item in a sequence. Combined with `range(start, stop)` and an accumulator variable like `total = 0`, you can sum or process values in a few lines.",
+    "snippet": "total = 0\nfor n in range(1, 5):\n    total += n\nprint(f\"Sum 1..4 = {total}\")",
+    "takeaway": "`range(start, stop)` includes `start` and stops right BEFORE `stop`."
+  },
+  "stage2": {
+    "question": "What number will be printed when this loop finishes?",
+    "snippet": "total = 0\nfor n in range(1, 4):\n    total = total + n\nprint(total)",
+    "options": [
+      "3",
+      "6",
+      "10",
+      "4"
+    ],
+    "correctIndex": 1,
+    "explanation": "range(1, 4) yields 1, 2, and 3 (it stops before 4). Adding them gives 1 + 2 + 3 = 6."
+  },
+  "stage3": {
+    "prompt": "Write a function `sum_evens(limit)` that returns the sum of all even numbers from `1` up to and **including** `limit`. For example, `sum_evens(6)` should return `12` (`2 + 4 + 6`).",
+    "hint": "Use `range(1, limit + 1)` to include `limit`, and check `n % 2 == 0` to test whether `n` is even.",
+    "starterCode": "def sum_evens(limit):\n    total = 0\n    # Add every even number from 1 through limit (inclusive)\n    return total\n\nprint(sum_evens(6))",
+    "tests": "assert 'sum_evens' in globals() and callable(sum_evens), 'Define a function named `sum_evens(limit)`.'\nfor _limit, _expected in [(6, 12), (10, 30), (2, 2), (1, 0), (0, 0), (7, 12)]:\n    _actual = sum_evens(_limit)\n    assert _actual == _expected, f'sum_evens({_limit}) expected {_expected} but got {_actual!r}.'"
+  },
+  "runningNote": {
+    "definition": "A for loop iterates over every value in a sequence or range, repeating its indented body.",
+    "syntax": "total = 0\nfor n in range(1, limit + 1):\n    if n % 2 == 0:\n        total += n",
+    "commonTrap": "Off-by-one bug: `range(1, limit)` excludes `limit`. Use `range(1, limit + 1)` to include it."
+  }
+}

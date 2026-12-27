@@ -8,9 +8,20 @@ export function usePyodide() {
   const workerRef = useRef(null);
   const nextIdRef = useRef(1);
   const activeIdRef = useRef(null);
+  const pendingResolveRef = useRef(null);
   const isReadyRef = useRef(false);
 
+  const resolvePending = useCallback((value) => {
+    if (pendingResolveRef.current) {
+      const resolve = pendingResolveRef.current;
+      pendingResolveRef.current = null;
+      resolve(value);
+    }
+  }, []);
+
   const spawnWorker = useCallback(() => {
+    resolvePending(null);
+
     if (workerRef.current) {
       workerRef.current.terminate();
       workerRef.current = null;
@@ -48,39 +59,51 @@ export function usePyodide() {
 
       activeIdRef.current = null;
       isReadyRef.current = true;
-      setOutput(msg.output ?? '');
-      setError(msg.error ?? null);
-      setStatus(msg.status === 'error' ? 'error' : 'ready');
+
+      const nextOutput = msg.output ?? '';
+      const nextError = msg.error ?? null;
+      const nextStatus = msg.status === 'error' ? 'error' : 'ready';
+
+      setOutput(nextOutput);
+      setError(nextError);
+      setStatus(nextStatus);
+      resolvePending({ output: nextOutput, error: nextError, status: nextStatus });
     };
 
     worker.onerror = (event) => {
       if (workerRef.current !== worker) return;
 
+      const message =
+        event.message || 'Python worker encountered an unexpected error.';
       activeIdRef.current = null;
-      setError(event.message || 'Python worker encountered an unexpected error.');
+      setError(message);
       setStatus('error');
+      resolvePending({ output: '', error: message, status: 'error' });
     };
 
     workerRef.current = worker;
     worker.postMessage({ type: 'INIT' });
-  }, []);
+  }, [resolvePending]);
 
   useEffect(() => {
     spawnWorker();
 
     return () => {
+      resolvePending(null);
       if (workerRef.current) {
         workerRef.current.terminate();
         workerRef.current = null;
       }
     };
-  }, [spawnWorker]);
+  }, [spawnWorker, resolvePending]);
 
   const runCode = useCallback(
     (code) => {
       if (!workerRef.current || status === 'loading' || status === 'running') {
-        return;
+        return Promise.resolve(null);
       }
+
+      resolvePending(null);
 
       const id = nextIdRef.current++;
       activeIdRef.current = id;
@@ -88,9 +111,12 @@ export function usePyodide() {
       setError(null);
       setStatus('running');
 
-      workerRef.current.postMessage({ id, code });
+      return new Promise((resolve) => {
+        pendingResolveRef.current = resolve;
+        workerRef.current.postMessage({ id, code });
+      });
     },
-    [status]
+    [status, resolvePending]
   );
 
   const clearOutput = useCallback(() => {

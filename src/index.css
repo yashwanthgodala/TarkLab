@@ -57,3 +57,36 @@
 *::-webkit-scrollbar-thumb:hover {
   background-color: #3c485e;
 }
+
+/* Match CodeMirror 6 container & gutter to TarkLab's dark charcoal palette */
+.cm-theme,
+.cm-editor {
+  height: 100%;
+  background-color: var(--color-canvas);
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+.cm-editor .cm-scroller {
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.cm-editor .cm-gutters {
+  background-color: var(--color-surface);
+  color: var(--color-ink-subtle);
+  border-right: 1px solid var(--color-border-subtle);
+}
+
+.cm-editor .cm-activeLine {
+  background-color: rgba(56, 189, 248, 0.06);
+}
+
+.cm-editor .cm-activeLineGutter {
+  background-color: var(--color-surface-elevated);
+  color: var(--color-ink-muted);
+}

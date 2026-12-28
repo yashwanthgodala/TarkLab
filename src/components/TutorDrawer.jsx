@@ -94,9 +94,10 @@ export default function TutorDrawer({
 
       if (!response.ok || !data.reply) {
         const errorText =
-          response.status === 404
+          data.error ||
+          (response.status === 404
             ? 'The /api/tutor serverless route is only active on Vercel (or via `vercel dev` locally).'
-            : data.error || 'Something went wrong reaching Tark AI.';
+            : 'Something went wrong reaching Tark AI.');
 
         setMessages((prev) => [
           ...prev,

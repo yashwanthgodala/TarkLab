@@ -1,5 +1,4 @@
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
 
 const SOCRATIC_SYSTEM_PROMPT = [
   'You are Tark AI, a concise Socratic Python tutor inside TarkLab.',
@@ -16,19 +15,29 @@ function clampText(value, maxLen) {
   return value.trim().slice(0, maxLen);
 }
 
+function redactKey(text, apiKey) {
+  if (!text || !apiKey) return text;
+  return String(text).split(apiKey).join('[REDACTED]');
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return res.status(503).json({
       error:
         'Tark AI is not configured yet. Add GEMINI_API_KEY in Vercel Environment Variables and redeploy.',
     });
   }
+
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent`;
 
   let body = req.body;
   if (typeof body === 'string') {
@@ -61,7 +70,7 @@ export default async function handler(req, res) {
     .join('\n\n');
 
   try {
-    const geminiResponse = await fetch(GEMINI_ENDPOINT, {
+    const geminiResponse = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -79,39 +88,65 @@ export default async function handler(req, res) {
         ],
         generationConfig: {
           temperature: 0.4,
-          maxOutputTokens: 256,
+          maxOutputTokens: 1024,
         },
       }),
     });
 
-    if (geminiResponse.status === 429) {
-      return res.status(429).json({
-        error: 'Rate limit reached — wait a few seconds and try asking again.',
-      });
+    const rawText = await geminiResponse.text();
+    let data = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
     }
 
     if (!geminiResponse.ok) {
-      return res.status(502).json({
-        error: 'Could not reach the AI tutor right now. Please try again in a moment.',
+      const googleMessage = redactKey(
+        data?.error?.message || rawText.slice(0, 400) || geminiResponse.statusText,
+        apiKey
+      );
+      console.error('Gemini API error:', {
+        status: geminiResponse.status,
+        model,
+        message: googleMessage,
+      });
+
+      return res.status(geminiResponse.status).json({
+        error: `Gemini API (${geminiResponse.status}): ${googleMessage}`,
+        status: geminiResponse.status,
+        model,
       });
     }
 
-    const data = await geminiResponse.json();
-    const reply = data?.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text || '')
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const reply = parts
+      .filter((part) => !part.thought && typeof part.text === 'string')
+      .map((part) => part.text)
       .join('')
       .trim();
 
     if (!reply) {
+      const finishReason =
+        data?.candidates?.[0]?.finishReason ||
+        data?.promptFeedback?.blockReason ||
+        'unknown';
       return res.status(502).json({
-        error: 'Tark AI returned an empty response. Try rephrasing your question.',
+        error: `Gemini returned an empty reply (finishReason: ${finishReason}).`,
+        finishReason,
+        model,
       });
     }
 
     return res.status(200).json({ reply });
-  } catch {
+  } catch (err) {
+    const message = redactKey(
+      err instanceof Error ? err.message : String(err),
+      apiKey
+    );
+    console.error('Unexpected /api/tutor error:', message);
     return res.status(500).json({
-      error: 'Unexpected server error while contacting Tark AI.',
+      error: `Unexpected server error while contacting Gemini: ${message}`,
     });
   }
 }

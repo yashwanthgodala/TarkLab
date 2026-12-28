@@ -1,0 +1,52 @@
+{
+  "id": "05-functions-returns",
+  "order": 5,
+  "title": "Functions & Return Values",
+  "patternTag": "Modular Helpers",
+  "timeComplexity": "O(n) time · O(1) space",
+  "stage1": {
+    "heading": "Split logic into clean helper functions",
+    "summary": "Functions keep interview solutions modular and easy to test. `return` sends a value back to the caller and immediately exits the function; without `return`, Python implicitly returns `None`.",
+    "snippet": "def is_even(num):\n    return num % 2 == 0\n\nresult = is_even(8)\nprint(\"8 is even:\", result)",
+    "takeaway": "`print()` only displays text on screen for humans — `return` hands the actual value back so other code can use it."
+  },
+  "stage2": {
+    "question": "Dry run: what happens when Python executes this snippet?",
+    "snippet": "def double(x):\n    print(x * 2)\n\nans = double(5) + 1",
+    "options": [
+      "ans becomes 11",
+      "TypeError because double(5) returns None",
+      "ans becomes 10",
+      "Prints 11"
+    ],
+    "correctIndex": 1,
+    "explanation": "Because `double` prints instead of returning a value, `double(5)` evaluates to `None`. Adding `None + 1` raises a `TypeError`."
+  },
+  "stage3": {
+    "patternTag": "Modular Helpers",
+    "timeComplexity": "O(n) time · O(1) space",
+    "prompt": "Write a helper `is_vowel(ch)` that returns `True` only when `ch` is a single English vowel (`a, e, i, o, u`, case-insensitive), and `count_vowels(text)` that uses `is_vowel` to return how many vowels appear in `text`.",
+    "starterCode": "def is_vowel(ch):\n    # Return True for a single vowel (case-insensitive), else False\n    pass\n\ndef count_vowels(text):\n    count = 0\n    # Loop through text and call your is_vowel helper\n    return count\n\nprint(count_vowels(\"TarkLab\"))",
+    "visibleTests": [
+      { "kind": "Normal", "label": "`count_vowels(\"TarkLab\")` → `2`, `is_vowel(\"E\")` → `True`" },
+      { "kind": "Boundary", "label": "`count_vowels(\"\")` → `0`, `is_vowel(\"\")` → `False`" },
+      { "kind": "Edge", "label": "`\"AEIOUaeiou\"` → `10`, `\"rhythm\"` → `0`, `\"Python 3.12!\"` → `1`" }
+    ],
+    "hints": [
+      {
+        "label": "Hint 1: Conceptual",
+        "text": "Watch out for the empty string trap: in Python, `\"\" in \"aeiou\"` is `True`! Check that `len(ch) == 1` inside `is_vowel`."
+      },
+      {
+        "label": "Hint 2: Pattern",
+        "text": "Normalize case once with `ch.lower()` and test membership in `\"aeiou\"`. Then `count_vowels` becomes a super clean 4-line loop calling `is_vowel(ch)`."
+      }
+    ],
+    "tests": "assert 'is_vowel' in globals() and callable(is_vowel), 'Define a helper function `is_vowel(ch)`.'\nassert 'count_vowels' in globals() and callable(count_vowels), 'Define a function `count_vowels(text)`.'\nfor _ch, _exp in [('a', True), ('E', True), ('u', True), ('z', False), ('', False), ('ae', False), ('1', False)]:\n    _act = is_vowel(_ch)\n    assert _act is _exp, f'is_vowel({_ch!r}) expected {_exp!r} but got {_act!r}.'\nfor _txt, _exp in [('', 0), ('rhythm', 0), ('TarkLab', 2), ('AEIOUaeiou', 10), ('Python 3.12!', 1)]:\n    _act = count_vowels(_txt)\n    assert _act == _exp, f'count_vowels({_txt!r}) expected {_exp} but got {_act!r}.'"
+  },
+  "runningNote": {
+    "definition": "Functions isolate reusable logic; `return` passes a value back and exits immediately (otherwise returning `None`).",
+    "syntax": "def is_vowel(ch):\n    return len(ch) == 1 and ch.lower() in \"aeiou\"",
+    "commonTrap": "Forgetting `return` (yields `None` and breaks math/comparisons) or forgetting `len(ch) == 1` since `\"\" in \"aeiou\"` is `True`."
+  }
+}

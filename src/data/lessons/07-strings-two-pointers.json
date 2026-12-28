@@ -1,0 +1,52 @@
+{
+  "id": "07-strings-two-pointers",
+  "order": 7,
+  "title": "Strings & Two Pointers",
+  "patternTag": "Two Pointers O(n)",
+  "timeComplexity": "O(n) time · O(1) space",
+  "stage1": {
+    "heading": "Compare from both ends without extra copies",
+    "summary": "Strings are immutable in Python, so copying or reversing creates extra memory. Placing two indices at the ends (`left = 0`, `right = len(s) - 1`) and walking inward solves palindrome checks in `O(n)` time and `O(1)` extra space.",
+    "snippet": "word = \"radar\"\nleft, right = 0, len(word) - 1\nwhile left < right and word[left] == word[right]:\n    left += 1\n    right -= 1\nprint(\"Palindrome:\", left >= right)",
+    "takeaway": "Keep `left < right` inside any inner skip loop so punctuation-only strings never push a pointer out of bounds."
+  },
+  "stage2": {
+    "question": "For an odd-length string like `'aba'`, why is `while left < right:` safe and optimal?",
+    "snippet": "left, right = 0, len(s) - 1\nwhile left < right:\n    if s[left] != s[right]:\n        return False\n    left += 1\n    right -= 1\nreturn True",
+    "options": [
+      "It fails because the middle character is skipped",
+      "The middle character always equals itself, so stopping at left == right saves a step",
+      "It makes the loop O(n²)",
+      "It returns False for 'aba'"
+    ],
+    "correctIndex": 1,
+    "explanation": "When `left` and `right` meet on the single middle character `'b'`, it trivially matches itself — no comparison needed."
+  },
+  "stage3": {
+    "patternTag": "Two Pointers O(n)",
+    "timeComplexity": "O(n) time · O(1) space",
+    "prompt": "Write a function `is_palindrome(text)` that returns `True` if `text` reads the same forward and backward ignoring **case** and **non-alphanumeric characters** (spaces, punctuation), and `False` otherwise.",
+    "starterCode": "def is_palindrome(text):\n    left = 0\n    right = len(text) - 1\n    # Move pointers inward, skipping non-alphanumeric chars\n    return True\n\nprint(is_palindrome(\"A man, a plan, a canal: Panama\"))",
+    "visibleTests": [
+      { "kind": "Normal", "label": "`\"racecar\"` → `True`, `\"A man, a plan, a canal: Panama\"` → `True`" },
+      { "kind": "Boundary", "label": "`\"\"` → `True`, `\"a\"` → `True`, `\"   \"` → `True`" },
+      { "kind": "Edge", "label": "`\"race a car\"` → `False`, `\"0P\"` → `False`, `\"No 'x' in Nixon\"` → `True`" }
+    ],
+    "hints": [
+      {
+        "label": "Hint 1: Conceptual",
+        "text": "Inside `while left < right:`, advance `left` while `not text[left].isalnum()` and retreat `right` while `not text[right].isalnum()` (keeping `left < right` in both checks)."
+      },
+      {
+        "label": "Hint 2: Pattern",
+        "text": "Compare `text[left].lower()` against `text[right].lower()`. If they differ, return `False` immediately; otherwise step both pointers inward (`left += 1`, `right -= 1`)."
+      }
+    ],
+    "tests": "assert 'is_palindrome' in globals() and callable(is_palindrome), 'Define a function named `is_palindrome(text)`.'\nfor _txt, _exp in [('racecar', True), ('A man, a plan, a canal: Panama', True), ('', True), ('a', True), ('   ', True), ('!!!', True), ('race a car', False), ('0P', False), (\"No 'x' in Nixon\", True)]:\n    _act = is_palindrome(_txt)\n    assert _act is _exp, f'is_palindrome({_txt!r}) expected {_exp!r} but got {_act!r}.'"
+  },
+  "runningNote": {
+    "definition": "Two pointers scan from opposite ends (`left`/`right`) in O(n) time and O(1) extra space without copying the string.",
+    "syntax": "left, right = 0, len(s) - 1\nwhile left < right:\n    left += 1; right -= 1",
+    "commonTrap": "Forgetting `left < right` inside inner skip loops causes `IndexError` on strings made only of spaces or symbols."
+  }
+}

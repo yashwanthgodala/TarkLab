@@ -130,11 +130,15 @@ export default function LessonPanel({
     >
       {/* Lesson Switcher Header with Strict Sequential Locks */}
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3 sm:px-4">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+        <span className="shrink-0 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
           Track {completedLessons.length}/{lessons.length}
         </span>
 
-        <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose lesson">
+        <div
+          className="flex min-w-0 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="Choose lesson"
+        >
           {lessons.map((item, idx) => {
             const active = item.id === activeLessonId;
             const done = completedLessons.includes(item.id);
@@ -155,7 +159,7 @@ export default function LessonPanel({
                     ? `Complete Lesson ${prevOrder} to unlock`
                     : `${item.order}. ${item.title}${done ? ' (Completed)' : ''}`
                 }
-                className={`inline-flex h-6 items-center gap-1 rounded border px-2 font-mono text-[11px] font-medium transition-colors ${
+                className={`inline-flex h-6 shrink-0 items-center gap-1 rounded border px-1.5 font-mono text-[11px] font-medium transition-colors ${
                   active
                     ? 'cursor-pointer border-sky-400/50 bg-sky-400/15 text-sky-200'
                     : done

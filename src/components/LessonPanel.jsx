@@ -136,12 +136,6 @@ export default function LessonPanel({
     onRevealHint(activeLessonId, hintsUsedForLesson + 1);
   };
 
-  const tabs = [
-    { id: 1, label: '1. Learn', icon: BookOpen, locked: false },
-    { id: 2, label: '2. Logic', icon: BrainCircuit, locked: false },
-    { id: 3, label: '3. Code', icon: Code2, locked: !canOpenStage3 },
-  ];
-
   const isCompleted = completedLessons.includes(activeLessonId);
   const canOpenStage3 = stage3Unlocked || isCompleted;
 
@@ -163,6 +157,12 @@ export default function LessonPanel({
   const activeBonus = activeBonusId
     ? bonusChallenges.find((b) => b.id === activeBonusId) ?? null
     : null;
+
+  const tabs = [
+    { id: 1, label: '1. Learn', icon: BookOpen, locked: false },
+    { id: 2, label: '2. Logic', icon: BrainCircuit, locked: false },
+    { id: 3, label: '3. Code', icon: Code2, locked: !canOpenStage3 },
+  ];
 
   return (
     <section

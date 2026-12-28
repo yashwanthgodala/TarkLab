@@ -65,7 +65,7 @@
       "title": "Format a Badge Label",
       "prompt": "Write a function `make_tag(label, count)` that returns `\"<label>: <count>\"` using an f-string.",
       "starterCode": "def make_tag(label, count):\n    # Return a formatted string like \"Stars: 5\"\n    return \"\"\n\nprint(make_tag(\"Stars\", 5))",
-      "tests": "assert 'make_tag' in globals() and callable(make_tag), 'Define `make_tag(label, count)`.'\nfor _l, _c, _exp in [('Stars', 5, 'Stars: 5'), ('XP', 50, 'XP: 50'), ('Score', 0, 'Score: 0')]:\n    assert make_tag(_l, _c) == _exp, f'make_tag({_l!r}, {_c!r}) expected {_exp!r}.'"
+      "tests": "assert 'make_tag' in globals() and callable(make_tag), 'Define `make_tag(label, count)`.'\nfor _l, _c, _exp in [('Stars', 5, 'Stars: 5'), ('XP', 50, 'XP: 50'), ('Score', 0, 'Score: 0')]:\n    _act = make_tag(_l, _c)\n    assert _act == _exp, f'make_tag({_l!r}, {_c!r}) expected {_exp!r} but got {_act!r}.'"
     }
   },
   "runningNote": {

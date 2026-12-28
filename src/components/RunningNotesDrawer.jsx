@@ -365,13 +365,13 @@ export default function RunningNotesDrawer({
                         </p>
                       </div>
 
-                      {/* 3b. Auto-Logged Personal Watch-Outs */}
+                      {/* 3b. Auto-Logged Concept Watch-Outs */}
                       {(struggles[meta.id]?.length ?? 0) > 0 && (
-                        <div className="rounded-md border border-rose-500/25 bg-rose-500/[0.06] px-2.5 py-2">
-                          <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-300">
+                        <div className="rounded-md border border-amber-400/20 bg-amber-400/[0.05] px-2.5 py-2">
+                          <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
                             My Watch-Outs
                           </p>
-                          <ul className="list-disc space-y-0.5 pl-4 text-[11px] leading-relaxed text-rose-100/90">
+                          <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-ink-muted">
                             {struggles[meta.id].map((item) => (
                               <li key={item}>{item}</li>
                             ))}

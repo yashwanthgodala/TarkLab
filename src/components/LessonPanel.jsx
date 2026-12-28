@@ -107,10 +107,7 @@ export default function LessonPanel({
         correct: false,
         message: 'Not quite — trace the edge case again and try another option.',
       });
-      onLogStruggle?.(
-        activeLessonId,
-        `Stage 2 logic slip: re-check "${lesson.stage2.question.replace(/`/g, '').slice(0, 56)}"`
-      );
+      onLogStruggle?.(activeLessonId, { type: 'stage2', isBonus: false });
     }
   };
 
@@ -123,10 +120,7 @@ export default function LessonPanel({
     if (correct) {
       onAwardBonus?.(q.id, 20, 'Bonus Logic Puzzle!');
     } else {
-      onLogStruggle?.(
-        activeLessonId,
-        `Bonus logic slip: trace "${q.question.replace(/`/g, '').slice(0, 52)}" carefully.`
-      );
+      onLogStruggle?.(activeLessonId, { type: 'stage2', isBonus: true });
     }
   };
 

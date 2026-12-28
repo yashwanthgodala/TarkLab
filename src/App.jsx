@@ -5,6 +5,12 @@ import LessonPanel from './components/LessonPanel.jsx';
 import WorkspacePanel from './components/WorkspacePanel.jsx';
 import { LESSON_MANIFEST, loadLesson } from './data/lessons/manifest.js';
 import { useProgress } from './hooks/useProgress.js';
+import {
+  classifyErrorToTheoryNote,
+  classifyHintConcept,
+  classifyStage2Concept,
+  sanitizeStoredStruggles,
+} from './utils/struggleClassifier.js';
 
 const RunningNotesDrawer = lazy(() =>
   import('./components/RunningNotesDrawer.jsx')
@@ -36,42 +42,6 @@ function writeStoredObject(key, value) {
   }
 }
 
-function summarizeErrorToWatchOut(errorText) {
-  if (!errorText || typeof errorText !== 'string') return '';
-  if (errorText.includes('ZeroDivisionError')) {
-    return 'Watch out: ZeroDivisionError — check for 0 before dividing.';
-  }
-  if (errorText.includes('IndexError')) {
-    return 'Watch out: IndexError — check list length / empty input before indexing.';
-  }
-  if (errorText.includes('KeyError')) {
-    return 'Watch out: KeyError — use .get(key, default) for missing dict keys.';
-  }
-  if (errorText.includes('TypeError')) {
-    return 'Watch out: TypeError — check types (did you forget `return` and get `None`?).';
-  }
-  if (errorText.includes('NameError')) {
-    return 'Watch out: NameError — double-check variable and function spelling.';
-  }
-  if (
-    errorText.includes('SyntaxError') ||
-    errorText.includes('IndentationError')
-  ) {
-    return 'Watch out: Syntax/indentation — check colons `:` and 4-space indents.';
-  }
-
-  const lines = errorText
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const lastLine = lines[lines.length - 1] || '';
-  if (lastLine.startsWith('AssertionError:')) {
-    const detail = lastLine.slice('AssertionError:'.length).trim();
-    return `Missed check: ${detail.slice(0, 88)}`;
-  }
-  return `Watch out: ${lastLine.slice(0, 88)}`;
-}
-
 export default function App() {
   const [activeLessonId, setActiveLessonId] = useState(LESSON_MANIFEST[0].id);
   const [activeStage, setActiveStage] = useState(1);
@@ -86,7 +56,7 @@ export default function App() {
     readStoredObject(SOLUTIONS_STORAGE_KEY)
   );
   const [struggles, setStruggles] = useState(() =>
-    readStoredObject(STRUGGLES_STORAGE_KEY)
+    sanitizeStoredStruggles(readStoredObject(STRUGGLES_STORAGE_KEY))
   );
 
   const [hasOpenedNotes, setHasOpenedNotes] = useState(false);
@@ -147,9 +117,21 @@ export default function App() {
     };
   }, [activeLessonId]);
 
-  const logStruggle = useCallback((lessonId, rawNote) => {
-    const note = typeof rawNote === 'string' ? rawNote.trim() : '';
-    if (!lessonId || !note) return;
+  const logStruggle = useCallback((lessonId, payload) => {
+    if (!lessonId || !payload) return;
+
+    let note = null;
+    if (typeof payload === 'string') {
+      note = payload.trim() || null;
+    } else if (payload.type === 'stage2') {
+      note = classifyStage2Concept(lessonId, { isBonus: payload.isBonus });
+    } else if (payload.type === 'hint') {
+      note = classifyHintConcept(lessonId);
+    } else if (payload.type === 'error') {
+      note = classifyErrorToTheoryNote(payload.errorText);
+    }
+
+    if (!note) return;
 
     setStruggles((prev) => {
       const existing = Array.isArray(prev[lessonId]) ? prev[lessonId] : [];
@@ -261,18 +243,14 @@ export default function App() {
   const handleRevealHint = useCallback(
     (lessonId, count) => {
       recordHintRevealed(lessonId, count);
-      logStruggle(
-        lessonId,
-        `Used Hint ${count} on Q1 — review the core pattern once more.`
-      );
+      logStruggle(lessonId, { type: 'hint' });
     },
     [recordHintRevealed, logStruggle]
   );
 
   const handleCheckFail = useCallback(
     (errorText) => {
-      const watchOut = summarizeErrorToWatchOut(errorText);
-      if (watchOut) logStruggle(activeLessonId, watchOut);
+      logStruggle(activeLessonId, { type: 'error', errorText });
     },
     [activeLessonId, logStruggle]
   );

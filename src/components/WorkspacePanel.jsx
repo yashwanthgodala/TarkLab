@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
   FileCode2,
@@ -14,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { usePyodide } from '../hooks/usePyodide.js';
+import { isWhitespaceOrCaseOnlyMismatch } from '../utils/struggleClassifier.js';
 
 const CodeEditor = lazy(() => import('./CodeEditor.jsx'));
 
@@ -231,11 +233,20 @@ export default function WorkspacePanel({
         passed: true,
         message: `Q1 checks passed!${xpSuffix}`,
       });
+    } else if (isWhitespaceOrCaseOnlyMismatch(result.error)) {
+      setCheckResult({
+        passed: false,
+        isFormatHint: true,
+        message:
+          'Almost there! Your logic looks right — double-check the exact spacing or capitalization in the output.',
+      });
     } else {
       onCheckFail?.(result.error);
       setCheckResult({
         passed: false,
-        message: 'Some checks failed — review the error details below and try again.',
+        isFormatHint: false,
+        message:
+          'Some checks failed — review the error details below and try again.',
       });
     }
   };
@@ -402,11 +413,15 @@ export default function WorkspacePanel({
               className={`mb-2.5 flex items-center gap-2 rounded-md border px-3 py-2 text-xs ${
                 checkResult.passed
                   ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
-                  : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
+                  : checkResult.isFormatHint
+                    ? 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+                    : 'border-rose-500/35 bg-rose-500/10 text-rose-200'
               }`}
             >
               {checkResult.passed ? (
                 <CheckCircle2 className="animate-check-pulse h-4 w-4 shrink-0 rounded-full text-emerald-400" />
+              ) : checkResult.isFormatHint ? (
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
               ) : (
                 <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
               )}

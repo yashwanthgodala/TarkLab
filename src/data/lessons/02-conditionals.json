@@ -59,7 +59,14 @@
         "starterCode": "def fizz_buzz_word(n):\n    # Check the combined 3 & 5 rule FIRST!\n    return str(n)\n\nprint(fizz_buzz_word(15))",
         "tests": "assert 'fizz_buzz_word' in globals() and callable(fizz_buzz_word), 'Define `fizz_buzz_word(n)`.'\nfor _n, _exp in [(15, 'FizzBuzz'), (9, 'Fizz'), (10, 'Buzz'), (7, '7'), (0, 'FizzBuzz')]:\n    assert fizz_buzz_word(_n) == _exp, f'fizz_buzz_word({_n}) expected {_exp!r} but got {fizz_buzz_word(_n)!r}.'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "02-q2-code",
+      "title": "Leap Year Check",
+      "prompt": "Write `is_leap_year(year)` returning `True` if `year` is divisible by `400`, OR divisible by `4` and NOT by `100`.",
+      "starterCode": "def is_leap_year(year):\n    # Return True or False\n    return False\n\nprint(is_leap_year(2024))",
+      "tests": "assert 'is_leap_year' in globals() and callable(is_leap_year), 'Define `is_leap_year(year)`.'\nfor _y, _exp in [(2000, True), (1900, False), (2024, True), (2023, False), (2400, True)]:\n    assert is_leap_year(_y) is _exp, f'is_leap_year({_y}) expected {_exp!r}.'"
+    }
   },
   "runningNote": {
     "definition": "if / elif / else runs the first matching branch; `and` / `or` short-circuit left-to-right.",

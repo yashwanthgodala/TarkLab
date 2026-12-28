@@ -59,7 +59,14 @@
         "starterCode": "def count_multiples(limit, k):\n    if limit < 1 or k <= 0:\n        return 0\n    count = 0\n    # Count numbers divisible by k\n    return count\n\nprint(count_multiples(10, 3))",
         "tests": "assert 'count_multiples' in globals() and callable(count_multiples), 'Define `count_multiples(limit, k)`.'\nfor _l, _k, _exp in [(10, 3, 3), (12, 4, 3), (0, 5, 0), (10, 0, 0), (-5, 2, 0), (7, 1, 7)]:\n    assert count_multiples(_l, _k) == _exp, f'count_multiples({_l}, {_k}) expected {_exp}, got {count_multiples(_l, _k)!r}.'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "03-q2-code",
+      "title": "Factorial Builder",
+      "prompt": "Write `factorial(n)` returning `1 × 2 × ... × n`. Return `1` when `n` is `0` or `1`.",
+      "starterCode": "def factorial(n):\n    result = 1\n    # Multiply result by each number from 1 through n\n    return result\n\nprint(factorial(5))",
+      "tests": "assert 'factorial' in globals() and callable(factorial), 'Define `factorial(n)`.'\nfor _n, _exp in [(0, 1), (1, 1), (4, 24), (5, 120), (6, 720)]:\n    assert factorial(_n) == _exp, f'factorial({_n}) expected {_exp}, got {factorial(_n)!r}.'"
+    }
   },
   "runningNote": {
     "definition": "A for loop iterates over each value in a sequence or range, commonly using an O(1) accumulator.",

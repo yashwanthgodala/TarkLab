@@ -70,7 +70,14 @@
         "starterCode": "def has_duplicate(nums):\n    seen = set()\n    # Return True the moment you see a repeat\n    return False\n\nprint(has_duplicate([1, 2, 3, 1]))",
         "tests": "assert 'has_duplicate' in globals() and callable(has_duplicate), 'Define `has_duplicate(nums)`.'\nfor _arr, _exp in [([], False), ([1], False), ([1, 2, 3], False), ([1, 2, 1], True), ([0, 0], True), (list(range(3000)), False)]:\n    assert has_duplicate(_arr) is _exp, f'has_duplicate expected {_exp!r}.'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "08-q2-code",
+      "title": "Count Shared Values",
+      "prompt": "Write `common_count(a, b)` returning how many **unique** values appear in both lists `a` and `b`. Use sets for fast `O(n + m)` speed!",
+      "starterCode": "def common_count(a, b):\n    # Compare sets instead of nested loops\n    return 0\n\nprint(common_count([1, 2, 2, 3], [2, 3, 4]))",
+      "tests": "assert 'common_count' in globals() and callable(common_count), 'Define `common_count(a, b)`.'\nfor _a, _b, _exp in [([], [1, 2], 0), ([1, 2, 2, 3], [2, 3, 4], 2), ([1, 1], [1, 1], 1), (list(range(2000)), list(range(1000, 3000)), 1000)]:\n    assert common_count(_a, _b) == _exp, f'common_count expected {_exp}, got {common_count(_a, _b)!r}.'"
+    }
   },
   "runningNote": {
     "definition": "Store past elements in a dict/set to turn O(n²) pair-checking loops into a single O(n) pass.",

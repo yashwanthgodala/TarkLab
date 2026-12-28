@@ -13,23 +13,63 @@ const TutorDrawer = lazy(() => import('./components/TutorDrawer.jsx'));
 const RoadmapModal = lazy(() => import('./components/RoadmapModal.jsx'));
 
 const SOLUTIONS_STORAGE_KEY = 'tarklab_solutions';
+const STRUGGLES_STORAGE_KEY = 'tarklab_struggles';
+const MAX_STRUGGLES_PER_LESSON = 6;
 
-function readStoredSolutions() {
+function readStoredObject(key) {
   try {
-    const raw = localStorage.getItem(SOLUTIONS_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed
+      : {};
   } catch {
     return {};
   }
 }
 
-function writeStoredSolutions(solutions) {
+function writeStoredObject(key, value) {
   try {
-    localStorage.setItem(SOLUTIONS_STORAGE_KEY, JSON.stringify(solutions));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Ignore storage quota or privacy mode errors
   }
+}
+
+function summarizeErrorToWatchOut(errorText) {
+  if (!errorText || typeof errorText !== 'string') return '';
+  if (errorText.includes('ZeroDivisionError')) {
+    return 'Watch out: ZeroDivisionError — check for 0 before dividing.';
+  }
+  if (errorText.includes('IndexError')) {
+    return 'Watch out: IndexError — check list length / empty input before indexing.';
+  }
+  if (errorText.includes('KeyError')) {
+    return 'Watch out: KeyError — use .get(key, default) for missing dict keys.';
+  }
+  if (errorText.includes('TypeError')) {
+    return 'Watch out: TypeError — check types (did you forget `return` and get `None`?).';
+  }
+  if (errorText.includes('NameError')) {
+    return 'Watch out: NameError — double-check variable and function spelling.';
+  }
+  if (
+    errorText.includes('SyntaxError') ||
+    errorText.includes('IndentationError')
+  ) {
+    return 'Watch out: Syntax/indentation — check colons `:` and 4-space indents.';
+  }
+
+  const lines = errorText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const lastLine = lines[lines.length - 1] || '';
+  if (lastLine.startsWith('AssertionError:')) {
+    const detail = lastLine.slice('AssertionError:'.length).trim();
+    return `Missed check: ${detail.slice(0, 88)}`;
+  }
+  return `Watch out: ${lastLine.slice(0, 88)}`;
 }
 
 export default function App() {
@@ -42,19 +82,28 @@ export default function App() {
   const [celebrateKey, setCelebrateKey] = useState(0);
   const [xpToast, setXpToast] = useState(null);
 
-  const [solutions, setSolutions] = useState(readStoredSolutions);
+  const [solutions, setSolutions] = useState(() =>
+    readStoredObject(SOLUTIONS_STORAGE_KEY)
+  );
+  const [struggles, setStruggles] = useState(() =>
+    readStoredObject(STRUGGLES_STORAGE_KEY)
+  );
+
   const [hasOpenedNotes, setHasOpenedNotes] = useState(false);
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [hasOpenedTutor, setHasOpenedTutor] = useState(false);
   const [isTutorOpen, setIsTutorOpen] = useState(false);
   const [hasOpenedRoadmap, setHasOpenedRoadmap] = useState(false);
   const [isRoadmapOpen, setIsRoadmapOpen] = useState(false);
+
+  const [activeChallengeMode, setActiveChallengeMode] = useState('q1');
   const [activeBonus, setActiveBonus] = useState(null);
   const [terminalError, setTerminalError] = useState('');
 
   const {
     completedLessons,
     unlockedStage3,
+    passedQuestions,
     completedBonuses,
     xp,
     streak,
@@ -63,6 +112,7 @@ export default function App() {
     unlockStage3,
     recordHintRevealed,
     completeLesson,
+    markQuestionPassed,
     awardBonusXp,
   } = useProgress();
 
@@ -96,6 +146,20 @@ export default function App() {
       cancelled = true;
     };
   }, [activeLessonId]);
+
+  const logStruggle = useCallback((lessonId, rawNote) => {
+    const note = typeof rawNote === 'string' ? rawNote.trim() : '';
+    if (!lessonId || !note) return;
+
+    setStruggles((prev) => {
+      const existing = Array.isArray(prev[lessonId]) ? prev[lessonId] : [];
+      if (existing.includes(note)) return prev;
+      const nextList = [...existing, note].slice(-MAX_STRUGGLES_PER_LESSON);
+      const next = { ...prev, [lessonId]: nextList };
+      writeStoredObject(STRUGGLES_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
 
   const handleOpenNotes = useCallback(() => {
     setIsTutorOpen(false);
@@ -148,6 +212,7 @@ export default function App() {
 
       setActiveLessonId(lessonId);
       setActiveStage(1);
+      setActiveChallengeMode('q1');
       setActiveBonus(null);
       setTerminalError('');
     },
@@ -165,6 +230,7 @@ export default function App() {
       }
 
       setActiveStage(stage);
+      setActiveChallengeMode('q1');
       setActiveBonus(null);
       if (stage === 3 && lesson?.stage3?.starterCode) {
         setCode(lesson.stage3.starterCode);
@@ -174,74 +240,146 @@ export default function App() {
   );
 
   const handleSelectChallenge = useCallback(
-    (bonus) => {
-      if (!bonus) {
+    (mode, bonus = null) => {
+      setActiveChallengeMode(mode);
+      if (mode === 'bonus' && bonus) {
+        setActiveBonus(bonus);
+        if (bonus.starterCode) setCode(bonus.starterCode);
+      } else if (mode === 'q2' && lesson?.stage3?.q2Challenge) {
+        setActiveBonus(null);
+        setCode(lesson.stage3.q2Challenge.starterCode);
+      } else {
         setActiveBonus(null);
         if (lesson?.stage3?.starterCode) {
           setCode(lesson.stage3.starterCode);
         }
-        return;
-      }
-      setActiveBonus(bonus);
-      if (bonus.starterCode) {
-        setCode(bonus.starterCode);
       }
     },
     [lesson]
   );
 
-  const handleAwardBonus = useCallback(
-    (bonusId, amount = 20, label = 'Bonus Puzzle Solved!') => {
-      const reward = awardBonusXp(bonusId, amount);
-      if (reward.xpAwarded > 0) {
-        const pulseId = Date.now();
-        setXpToast({
-          id: pulseId,
-          amount: reward.xpAwarded,
-          label,
-          usedFreeze: false,
-        });
-      }
-      return reward;
+  const handleRevealHint = useCallback(
+    (lessonId, count) => {
+      recordHintRevealed(lessonId, count);
+      logStruggle(
+        lessonId,
+        `Used Hint ${count} on Q1 — review the core pattern once more.`
+      );
     },
-    [awardBonusXp]
+    [recordHintRevealed, logStruggle]
   );
 
-  const handleChallengePass = useCallback(
+  const handleCheckFail = useCallback(
+    (errorText) => {
+      const watchOut = summarizeErrorToWatchOut(errorText);
+      if (watchOut) logStruggle(activeLessonId, watchOut);
+    },
+    [activeLessonId, logStruggle]
+  );
+
+  const triggerToast = useCallback((amount, label, usedFreeze = false) => {
+    const pulseId = Date.now();
+    setCelebrateKey(pulseId);
+    setXpToast({ id: pulseId, amount, label, usedFreeze });
+  }, []);
+
+  const handleQ1Pass = useCallback(
     (passingCode, options) => {
-      // Save the learner's latest passing code for their Running Notes vault
       if (typeof passingCode === 'string') {
         setSolutions((prev) => {
           const next = { ...prev, [activeLessonId]: passingCode };
-          writeStoredSolutions(next);
+          writeStoredObject(SOLUTIONS_STORAGE_KEY, next);
           return next;
         });
       }
 
-      const reward = completeLesson(activeLessonId, options);
-      const pulseId = Date.now();
-      setCelebrateKey(pulseId);
+      markQuestionPassed(activeLessonId, 'q1');
 
-      if (reward.xpAwarded > 0) {
-        setXpToast({
-          id: pulseId,
-          amount: reward.xpAwarded,
-          label: reward.rewardLabel,
-          usedFreeze: reward.streakUsedFreeze,
-        });
-      } else if (reward.streakUsedFreeze) {
-        setXpToast({
-          id: pulseId,
-          amount: 0,
-          label: 'Streak Freeze saved your streak!',
-          usedFreeze: true,
-        });
+      const hasQ2 = Boolean(lesson?.stage3?.q2Challenge);
+      const alreadyDone = completedLessons.includes(activeLessonId);
+      const q2AlreadyPassed =
+        !hasQ2 ||
+        alreadyDone ||
+        (passedQuestions[activeLessonId] ?? []).includes('q2');
+
+      if (!q2AlreadyPassed) {
+        return { xpAwarded: 0, rewardLabel: '', pendingQ2: true };
       }
 
+      const reward = completeLesson(activeLessonId, options);
+      if (reward.xpAwarded > 0) {
+        triggerToast(reward.xpAwarded, reward.rewardLabel, reward.streakUsedFreeze);
+      } else if (reward.streakUsedFreeze) {
+        triggerToast(0, 'Streak Freeze saved your streak!', true);
+      }
       return reward;
     },
-    [activeLessonId, completeLesson]
+    [
+      activeLessonId,
+      lesson,
+      completedLessons,
+      passedQuestions,
+      markQuestionPassed,
+      completeLesson,
+      triggerToast,
+    ]
   );
+
+  const handleQ2Pass = useCallback(() => {
+    markQuestionPassed(activeLessonId, 'q2');
+
+    const alreadyDone = completedLessons.includes(activeLessonId);
+    const q1AlreadyPassed =
+      alreadyDone || (passedQuestions[activeLessonId] ?? []).includes('q1');
+
+    if (!q1AlreadyPassed) {
+      return { lessonJustCompleted: false, xpAwarded: 0 };
+    }
+
+    const reward = completeLesson(activeLessonId, { isOptimal: true });
+    if (reward.xpAwarded > 0) {
+      triggerToast(reward.xpAwarded, reward.rewardLabel, reward.streakUsedFreeze);
+    }
+    return {
+      lessonJustCompleted: !alreadyDone,
+      xpAwarded: reward.xpAwarded,
+      rewardLabel: reward.rewardLabel,
+    };
+  }, [
+    activeLessonId,
+    completedLessons,
+    passedQuestions,
+    markQuestionPassed,
+    completeLesson,
+    triggerToast,
+  ]);
+
+  const handleAwardBonus = useCallback(
+    (bonusId, amount = 20, label = 'Bonus Puzzle Solved!') => {
+      const reward = awardBonusXp(bonusId, amount);
+      if (reward.xpAwarded > 0) {
+        triggerToast(reward.xpAwarded, label, false);
+      }
+      return reward;
+    },
+    [awardBonusXp, triggerToast]
+  );
+
+  const activeChallengeTests =
+    activeChallengeMode === 'bonus' && activeBonus
+      ? activeBonus.tests
+      : activeChallengeMode === 'q2' && lesson?.stage3?.q2Challenge
+        ? lesson.stage3.q2Challenge.tests
+        : lesson?.stage3?.tests ?? '';
+
+  const activePromptForTutor =
+    activeStage !== 3
+      ? lesson?.stage1?.summary ?? ''
+      : activeChallengeMode === 'bonus' && activeBonus
+        ? activeBonus.prompt
+        : activeChallengeMode === 'q2' && lesson?.stage3?.q2Challenge
+          ? lesson.stage3.q2Challenge.prompt
+          : lesson?.stage3?.prompt ?? '';
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink md:h-screen md:overflow-hidden">
@@ -265,6 +403,8 @@ export default function App() {
           activeStage={activeStage}
           completedLessons={completedLessons}
           completedBonuses={completedBonuses}
+          passedQuestionsForLesson={passedQuestions[activeLessonId] ?? []}
+          activeChallengeMode={activeChallengeMode}
           activeBonusId={activeBonus?.id ?? null}
           stage3Unlocked={unlockedStage3.includes(activeLessonId)}
           hintsUsedForLesson={hintUsage[activeLessonId] ?? 0}
@@ -274,19 +414,19 @@ export default function App() {
           onSelectChallenge={handleSelectChallenge}
           onPassStage2={unlockStage3}
           onAwardBonus={handleAwardBonus}
-          onRevealHint={recordHintRevealed}
+          onLogStruggle={logStruggle}
+          onRevealHint={handleRevealHint}
           onLoadCode={setCode}
           onOpenRoadmap={handleOpenRoadmap}
         />
         <WorkspacePanel
           activeLessonId={activeLessonId}
+          activeChallengeMode={activeChallengeMode}
           activeBonusId={activeBonus?.id ?? null}
           code={code}
           onCodeChange={setCode}
           isChallengeStage={activeStage === 3}
-          challengeTests={
-            activeBonus ? activeBonus.tests : lesson?.stage3?.tests ?? ''
-          }
+          challengeTests={activeChallengeTests}
           lessonTitle={lesson?.title ?? ''}
           optimalComplexity={
             lesson?.optimalComplexity ??
@@ -295,8 +435,10 @@ export default function App() {
           }
           complexityNote={lesson?.complexityNote ?? ''}
           benchmarkInput={lesson?.benchmarkInput ?? null}
-          onChallengePass={handleChallengePass}
+          onChallengePass={handleQ1Pass}
+          onQ2Pass={handleQ2Pass}
           onBonusPass={handleAwardBonus}
+          onCheckFail={handleCheckFail}
           onOpenTutor={handleOpenTutor}
           onTerminalErrorChange={setTerminalError}
         />
@@ -323,6 +465,7 @@ export default function App() {
             lessons={LESSON_MANIFEST}
             completedLessons={completedLessons}
             solutions={solutions}
+            struggles={struggles}
           />
         </Suspense>
       )}
@@ -333,11 +476,7 @@ export default function App() {
             isOpen={isTutorOpen}
             onClose={handleCloseTutor}
             lessonTitle={lesson?.title ?? ''}
-            prompt={
-              activeStage === 3
-                ? lesson?.stage3?.prompt ?? ''
-                : lesson?.stage1?.summary ?? ''
-            }
+            prompt={activePromptForTutor}
             userCode={code}
             terminalError={terminalError}
           />

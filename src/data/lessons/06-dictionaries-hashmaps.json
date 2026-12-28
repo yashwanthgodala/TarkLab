@@ -70,7 +70,14 @@
         "starterCode": "def most_frequent(items):\n    if not items:\n        return None\n    counts = {}\n    # Count frequencies and return the winner\n    return None\n\nprint(most_frequent([1, 2, 1, 3, 1]))",
         "tests": "assert 'most_frequent' in globals() and callable(most_frequent), 'Define `most_frequent(items)`.'\nfor _arr, _exp in [([], None), ([7], 7), ([1, 2, 1, 3, 1], 1), (['a', 'b', 'b'], 'b')]:\n    assert most_frequent(_arr) == _exp, f'most_frequent({_arr!r}) expected {_exp!r}, got {most_frequent(_arr)!r}.'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "06-q2-code",
+      "title": "Flip Keys & Values",
+      "prompt": "Write `invert_map(mapping)` returning a **new** dictionary where each key and value are swapped (`{\"a\": 1}` → `{1: \"a\"}`).",
+      "starterCode": "def invert_map(mapping):\n    flipped = {}\n    # Swap each key and value into flipped\n    return flipped\n\nprint(invert_map({\"a\": 1, \"b\": 2}))",
+      "tests": "assert 'invert_map' in globals() and callable(invert_map), 'Define `invert_map(mapping)`.'\nassert invert_map({}) == {}, 'Empty dict should return {}.'\nassert invert_map({'a': 1, 'b': 2}) == {1: 'a', 2: 'b'}, 'Failed swapping keys and values.'\nassert invert_map({'x': 'y'}) == {'y': 'x'}, 'Failed on string values.'"
+    }
   },
   "runningNote": {
     "definition": "Dictionaries (hash maps) store key→value pairs with O(1) average lookup/update — ideal for frequency counts.",

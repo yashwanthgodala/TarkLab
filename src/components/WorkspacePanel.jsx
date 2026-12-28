@@ -111,6 +111,7 @@ function buildScaleTipLine(metrics) {
 
 export default function WorkspacePanel({
   activeLessonId,
+  activeChallengeMode = 'q1',
   activeBonusId,
   code,
   onCodeChange,
@@ -121,7 +122,9 @@ export default function WorkspacePanel({
   complexityNote,
   benchmarkInput,
   onChallengePass,
+  onQ2Pass,
   onBonusPass,
+  onCheckFail,
   onOpenTutor,
   onTerminalErrorChange,
 }) {
@@ -139,7 +142,13 @@ export default function WorkspacePanel({
     setMetrics(null);
     clearOutput();
     onTerminalErrorChange?.('');
-  }, [activeLessonId, activeBonusId, clearOutput, onTerminalErrorChange]);
+  }, [
+    activeLessonId,
+    activeChallengeMode,
+    activeBonusId,
+    clearOutput,
+    onTerminalErrorChange,
+  ]);
 
   // Keep parent informed of the latest terminal error for Tark AI context
   useEffect(() => {
@@ -165,15 +174,17 @@ export default function WorkspacePanel({
     setMetrics(null);
 
     const script = buildGradingScript(code, challengeTests);
-    const isBonus = Boolean(activeBonusId);
-    const benchmark = isBonus
-      ? null
-      : {
-          userCode: code,
-          optimalComplexity: optimalComplexity || 'O(n)',
-          complexityNote: complexityNote || '',
-          ...(benchmarkInput || {}),
-        };
+    const isBonus = activeChallengeMode === 'bonus' && Boolean(activeBonusId);
+    const isQ2 = activeChallengeMode === 'q2';
+    const benchmark =
+      isBonus || isQ2
+        ? null
+        : {
+            userCode: code,
+            optimalComplexity: optimalComplexity || 'O(n)',
+            complexityNote: complexityNote || '',
+            ...(benchmarkInput || {}),
+          };
     const result = await runCode(script, benchmark);
     if (!result) return;
 
@@ -191,6 +202,21 @@ export default function WorkspacePanel({
         return;
       }
 
+      if (isQ2) {
+        const res = onQ2Pass?.(code);
+        const suffix =
+          res?.lessonJustCompleted && res.xpAwarded > 0
+            ? ` Lesson unlocked! (+${res.xpAwarded} XP — ${res.rewardLabel})`
+            : res?.lessonJustCompleted
+              ? ' Lesson complete!'
+              : ' Finish Q1 to unlock the next lesson.';
+        setCheckResult({
+          passed: true,
+          message: `Q2 passed!${suffix}`,
+        });
+        return;
+      }
+
       const nextMetrics = result.metrics ?? null;
       setMetrics(nextMetrics);
       const isOptimal = nextMetrics ? nextMetrics.isOptimal : true;
@@ -198,12 +224,15 @@ export default function WorkspacePanel({
       const xpSuffix =
         reward && reward.xpAwarded > 0
           ? ` (+${reward.xpAwarded} XP — ${reward.rewardLabel})`
-          : ' (Already mastered)';
+          : reward?.pendingQ2
+            ? ' (Now finish Q2 to unlock the next lesson!)'
+            : ' (Already completed)';
       setCheckResult({
         passed: true,
-        message: `All visible & hidden checks passed!${xpSuffix}`,
+        message: `Q1 checks passed!${xpSuffix}`,
       });
     } else {
+      onCheckFail?.(result.error);
       setCheckResult({
         passed: false,
         message: 'Some checks failed — review the error details below and try again.',

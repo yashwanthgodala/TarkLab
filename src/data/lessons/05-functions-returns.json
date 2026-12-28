@@ -70,7 +70,14 @@
         "starterCode": "def clamp(value, low, high):\n    # Clamp value into [low, high]\n    return value\n\nprint(clamp(25, 0, 10))",
         "tests": "assert 'clamp' in globals() and callable(clamp), 'Define `clamp(value, low, high)`.'\nfor _v, _lo, _hi, _exp in [(5, 1, 10, 5), (-3, 0, 10, 0), (25, 0, 10, 10), (7, 7, 7, 7)]:\n    assert clamp(_v, _lo, _hi) == _exp, f'clamp({_v}, {_lo}, {_hi}) expected {_exp}, got {clamp(_v, _lo, _hi)!r}.'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "05-q2-code",
+      "title": "Even Length Check",
+      "prompt": "Write `is_even_length(text)` returning `True` if `len(text)` is even, and `False` if it is odd.",
+      "starterCode": "def is_even_length(text):\n    # Return True or False\n    return False\n\nprint(is_even_length(\"code\"))",
+      "tests": "assert 'is_even_length' in globals() and callable(is_even_length), 'Define `is_even_length(text)`.'\nfor _t, _exp in [('', True), ('a', False), ('code', True), ('hello', False)]:\n    assert is_even_length(_t) is _exp, f'is_even_length({_t!r}) expected {_exp!r}.'"
+    }
   },
   "runningNote": {
     "definition": "Functions isolate reusable logic; `return` passes a value back and exits immediately (otherwise returning `None`).",

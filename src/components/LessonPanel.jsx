@@ -63,6 +63,8 @@ export default function LessonPanel({
   activeStage,
   completedLessons,
   completedBonuses = [],
+  passedQuestionsForLesson = [],
+  activeChallengeMode = 'q1',
   activeBonusId = null,
   stage3Unlocked,
   hintsUsedForLesson,
@@ -72,6 +74,7 @@ export default function LessonPanel({
   onSelectChallenge,
   onPassStage2,
   onAwardBonus,
+  onLogStruggle,
   onRevealHint,
   onLoadCode,
   onOpenRoadmap,
@@ -89,26 +92,6 @@ export default function LessonPanel({
     setHintsOpen(false);
   }, [activeLessonId]);
 
-  const handleSelectBonusOption = (q, idx) => {
-    const correct = idx === q.correctIndex;
-    setBonusQuizState((prev) => ({
-      ...prev,
-      [q.id]: { selected: idx, correct },
-    }));
-    if (correct) {
-      onAwardBonus?.(q.id, 20, 'Bonus Logic Puzzle!');
-    }
-  };
-
-  const isCompleted = completedLessons.includes(activeLessonId);
-  const canOpenStage3 = stage3Unlocked || isCompleted;
-
-  const activeIndex = lessons.findIndex((item) => item.id === activeLessonId);
-  const nextLesson =
-    activeIndex >= 0 && activeIndex < lessons.length - 1
-      ? lessons[activeIndex + 1]
-      : null;
-
   const handleSelectOption = (index) => {
     if (!lesson?.stage2) return;
     setSelectedOption(index);
@@ -124,6 +107,26 @@ export default function LessonPanel({
         correct: false,
         message: 'Not quite — trace the edge case again and try another option.',
       });
+      onLogStruggle?.(
+        activeLessonId,
+        `Stage 2 logic slip: re-check "${lesson.stage2.question.replace(/`/g, '').slice(0, 56)}"`
+      );
+    }
+  };
+
+  const handleSelectBonusOption = (q, idx) => {
+    const correct = idx === q.correctIndex;
+    setBonusQuizState((prev) => ({
+      ...prev,
+      [q.id]: { selected: idx, correct },
+    }));
+    if (correct) {
+      onAwardBonus?.(q.id, 20, 'Bonus Logic Puzzle!');
+    } else {
+      onLogStruggle?.(
+        activeLessonId,
+        `Bonus logic slip: trace "${q.question.replace(/`/g, '').slice(0, 52)}" carefully.`
+      );
     }
   };
 
@@ -138,6 +141,20 @@ export default function LessonPanel({
     { id: 2, label: '2. Logic', icon: BrainCircuit, locked: false },
     { id: 3, label: '3. Code', icon: Code2, locked: !canOpenStage3 },
   ];
+
+  const isCompleted = completedLessons.includes(activeLessonId);
+  const canOpenStage3 = stage3Unlocked || isCompleted;
+
+  const activeIndex = lessons.findIndex((item) => item.id === activeLessonId);
+  const nextLesson =
+    activeIndex >= 0 && activeIndex < lessons.length - 1
+      ? lessons[activeIndex + 1]
+      : null;
+
+  const q1Passed = isCompleted || passedQuestionsForLesson.includes('q1');
+  const q2Challenge = lesson?.stage3?.q2Challenge ?? null;
+  const q2Passed =
+    !q2Challenge || isCompleted || passedQuestionsForLesson.includes('q2');
 
   const hints = lesson?.stage3?.hints ?? [];
   const visibleTests = lesson?.stage3?.visibleTests ?? [];
@@ -155,7 +172,7 @@ export default function LessonPanel({
       {/* Lesson Switcher Header with Strict Sequential Locks */}
       <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border-subtle bg-surface-elevated/60 px-3 py-1.5 sm:px-4">
         <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted sm:text-[11px]">
-          Level 1 · Core Moves ({completedLessons.length}/{lessons.length})
+          Level 1 ({completedLessons.length}/{lessons.length})
         </span>
 
         <div
@@ -214,7 +231,7 @@ export default function LessonPanel({
             type="button"
             onClick={onOpenRoadmap}
             className="ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-dashed border-sky-400/35 bg-sky-400/5 px-2 font-mono text-[10px] font-medium text-sky-300 transition-colors hover:border-sky-400/70 hover:bg-sky-400/15"
-            title="View Level 2 (Pattern Puzzles) & Level 3 (Boss Battles)"
+            title="View Level 2 (Smart Patterns) & Level 3 (Big Challenges)"
           >
             + Level 2 &amp; 3
           </button>
@@ -517,43 +534,59 @@ export default function LessonPanel({
           {/* Stage 3: Code Challenge */}
           {activeStage === 3 && (
             <div className="flex flex-col gap-4">
-              {/* Core vs Optional Bonus Puzzle Switcher */}
-              {bonusChallenges.length > 0 && (
+              {/* Q1 / Q2 Required + Optional Bonus Switcher */}
+              {(q2Challenge || bonusChallenges.length > 0) && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => onSelectChallenge?.(null)}
+                    onClick={() => onSelectChallenge?.('q1', null)}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors ${
-                      !activeBonus
+                      activeChallengeMode === 'q1'
                         ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
                         : 'border-border-subtle bg-canvas text-ink-muted hover:border-slate-500 hover:text-ink'
                     }`}
                   >
-                    <span>Core Challenge</span>
-                    {isCompleted && (
+                    <span>Q1 · Required</span>
+                    {q1Passed && (
                       <CheckCircle2 className="h-3 w-3 text-emerald-400" />
                     )}
                   </button>
 
+                  {q2Challenge && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectChallenge?.('q2', null)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors ${
+                        activeChallengeMode === 'q2'
+                          ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
+                          : 'border-border-subtle bg-canvas text-ink-muted hover:border-slate-500 hover:text-ink'
+                      }`}
+                    >
+                      <span>Q2 · Required</span>
+                      {q2Passed && (
+                        <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                      )}
+                    </button>
+                  )}
+
                   {bonusChallenges.map((bc) => {
-                    const selected = activeBonusId === bc.id;
+                    const selected =
+                      activeChallengeMode === 'bonus' && activeBonusId === bc.id;
                     const solved = completedBonuses.includes(bc.id);
                     return (
                       <button
                         key={bc.id}
                         type="button"
-                        onClick={() => onSelectChallenge?.(bc)}
+                        onClick={() => onSelectChallenge?.('bonus', bc)}
                         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors ${
                           selected
                             ? 'border-violet-400/55 bg-violet-500/20 text-violet-100'
                             : 'border-dashed border-violet-400/35 bg-violet-500/[0.05] text-violet-200 hover:border-violet-400/60'
                         }`}
                       >
-                        <span>Bonus: {bc.title}</span>
-                        {solved ? (
+                        <span>Bonus · Optional +20 XP</span>
+                        {solved && (
                           <CheckCircle2 className="h-3 w-3 text-emerald-400" />
-                        ) : (
-                          <span className="opacity-80">Optional · +20 XP</span>
                         )}
                       </button>
                     );
@@ -561,7 +594,33 @@ export default function LessonPanel({
                 </div>
               )}
 
-              {activeBonus ? (
+              {activeChallengeMode === 'q2' && q2Challenge ? (
+                <div className="flex flex-col gap-4 rounded-lg border border-sky-400/25 bg-canvas p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-ink">
+                      {q2Challenge.title}
+                    </h2>
+                    <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] font-medium text-accent">
+                      {q2Passed ? 'Passed' : 'Q2 · Required'}
+                    </span>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-ink">
+                    {renderInlineCode(q2Challenge.prompt)}
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onLoadCode(q2Challenge.starterCode)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3 py-1.5 font-mono text-[11px] font-medium text-ink-muted transition-colors hover:border-slate-500 hover:text-ink"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Reset Q2 Starter</span>
+                    </button>
+                  </div>
+                </div>
+              ) : activeBonus ? (
                 <div className="flex flex-col gap-4 rounded-lg border border-dashed border-violet-400/35 bg-violet-500/[0.04] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-ink">
@@ -736,8 +795,7 @@ export default function LessonPanel({
                 <div className="flex items-center gap-2.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-3 text-xs text-emerald-200">
                   <Trophy className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                   <span>
-                    Level 1 complete! You mastered all {lessons.length} Core
-                    Moves.
+                    Level 1 complete! You finished all {lessons.length} lessons.
                   </span>
                 </div>
               )}

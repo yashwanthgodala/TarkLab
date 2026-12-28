@@ -7,6 +7,7 @@ const LEGACY_UNLOCKED_KEY = 'tarklab_unlocked_stage3';
 const DEFAULT_PROGRESS = {
   completedLessons: [],
   unlockedStage3: [],
+  passedQuestions: {},
   optimizedLessons: [],
   suboptimalLessons: [],
   completedBonuses: [],
@@ -67,6 +68,10 @@ function loadInitialProgress() {
         completedBonuses: Array.isArray(parsed.completedBonuses)
           ? parsed.completedBonuses
           : [],
+        passedQuestions:
+          parsed.passedQuestions && typeof parsed.passedQuestions === 'object'
+            ? parsed.passedQuestions
+            : {},
         hintUsage:
           parsed.hintUsage && typeof parsed.hintUsage === 'object'
             ? parsed.hintUsage
@@ -230,6 +235,23 @@ export function useProgress() {
     [progress, updateProgress]
   );
 
+  const markQuestionPassed = useCallback(
+    (lessonId, questionKey) => {
+      updateProgress((prev) => {
+        const existing = prev.passedQuestions[lessonId] ?? [];
+        if (existing.includes(questionKey)) return prev;
+        return {
+          ...prev,
+          passedQuestions: {
+            ...prev.passedQuestions,
+            [lessonId]: [...existing, questionKey],
+          },
+        };
+      });
+    },
+    [updateProgress]
+  );
+
   const awardBonusXp = useCallback(
     (bonusKey, amount = 20) => {
       if (!bonusKey || progress.completedBonuses.includes(bonusKey)) {
@@ -255,6 +277,7 @@ export function useProgress() {
     unlockStage3,
     recordHintRevealed,
     completeLesson,
+    markQuestionPassed,
     awardBonusXp,
   };
 }

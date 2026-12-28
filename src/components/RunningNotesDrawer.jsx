@@ -14,12 +14,18 @@ import {
 } from 'lucide-react';
 import { loadLesson } from '../data/lessons/manifest.js';
 
-function buildMarkdownExport(unlockedLessons, notesById, solutions, totalCount) {
+function buildMarkdownExport(
+  unlockedLessons,
+  notesById,
+  solutions,
+  struggles,
+  totalCount
+) {
   const dateStr = new Date().toISOString().slice(0, 10);
   const lines = [
     '# TarkLab — Python Running Notes',
     '',
-    `> Exported on ${dateStr} · ${unlockedLessons.length}/${totalCount} lessons mastered`,
+    `> Exported on ${dateStr} · ${unlockedLessons.length}/${totalCount} lessons completed`,
     '',
   ];
 
@@ -32,6 +38,15 @@ function buildMarkdownExport(unlockedLessons, notesById, solutions, totalCount) 
     lines.push(`**Definition:** ${note.definition}`, '');
     lines.push('**Syntax Pattern:**', '```python', note.syntax, '```', '');
     lines.push(`> **Common Trap:** ${note.commonTrap}`, '');
+
+    const watchOuts = struggles[meta.id] ?? [];
+    if (watchOuts.length > 0) {
+      lines.push('### My Watch-Outs', '');
+      for (const item of watchOuts) {
+        lines.push(`- ${item}`);
+      }
+      lines.push('');
+    }
 
     const savedSolution = solutions[meta.id];
     if (savedSolution) {
@@ -83,6 +98,7 @@ export default function RunningNotesDrawer({
   lessons,
   completedLessons,
   solutions,
+  struggles = {},
 }) {
   const [query, setQuery] = useState('');
   const [notesById, setNotesById] = useState({});
@@ -175,6 +191,7 @@ export default function RunningNotesDrawer({
       unlockedLessons,
       notesById,
       solutions,
+      struggles,
       lessons.length
     );
 
@@ -347,6 +364,20 @@ export default function RunningNotesDrawer({
                           {note.commonTrap}
                         </p>
                       </div>
+
+                      {/* 3b. Auto-Logged Personal Watch-Outs */}
+                      {(struggles[meta.id]?.length ?? 0) > 0 && (
+                        <div className="rounded-md border border-rose-500/25 bg-rose-500/[0.06] px-2.5 py-2">
+                          <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-rose-300">
+                            My Watch-Outs
+                          </p>
+                          <ul className="list-disc space-y-0.5 pl-4 text-[11px] leading-relaxed text-rose-100/90">
+                            {struggles[meta.id].map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
 
                       {/* 4. Your Solution (collapsible) */}
                       <div className="overflow-hidden rounded-md border border-border-subtle bg-surface/60">

@@ -24,7 +24,7 @@ const PHASE_3_TOPICS = [
   { order: 19, title: 'Graphs' },
   { order: 20, title: 'Greedy' },
   { order: 21, title: 'Dynamic Programming' },
-  { order: 22, title: 'Boss Capstone' },
+  { order: 22, title: 'Final Project' },
 ];
 
 export default function RoadmapModal({
@@ -108,7 +108,7 @@ export default function RoadmapModal({
                       Level 1 · Active
                     </p>
                     <h3 className="text-sm font-semibold text-ink">
-                      Core Moves (1–8)
+                      Getting Started (1–8)
                     </h3>
                   </div>
                   <span className="font-mono text-[11px] font-medium text-emerald-300 tabular-nums">
@@ -187,7 +187,7 @@ export default function RoadmapModal({
                       Level 2 · Coming Soon
                     </p>
                     <h3 className="text-sm font-semibold text-ink-muted">
-                      Pattern Puzzles (9–15)
+                      Smart Patterns (9–15)
                     </h3>
                   </div>
                   <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-subtle">
@@ -224,7 +224,7 @@ export default function RoadmapModal({
                       Level 3 · Coming Soon
                     </p>
                     <h3 className="text-sm font-semibold text-ink-muted">
-                      Boss Battles (16–22)
+                      Big Challenges (16–22)
                     </h3>
                   </div>
                   <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-subtle">

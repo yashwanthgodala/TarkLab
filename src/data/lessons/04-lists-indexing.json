@@ -70,7 +70,14 @@
         "starterCode": "def rotate_right_one(nums):\n    if len(nums) <= 1:\n        return nums[:]\n    # Combine the last item with everything before it\n    return []\n\nprint(rotate_right_one([1, 2, 3]))",
         "tests": "assert 'rotate_right_one' in globals() and callable(rotate_right_one), 'Define `rotate_right_one(nums)`.'\n_orig = [1, 2, 3, 4]\nassert rotate_right_one(_orig) == [4, 1, 2, 3], 'Failed on [1, 2, 3, 4].'\nassert _orig == [1, 2, 3, 4], 'Do not mutate the input list!'\nassert rotate_right_one([]) == [], 'Empty list should return [].'\nassert rotate_right_one([9]) == [9], 'Single-item list should return [9].'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "04-q2-code",
+      "title": "Min-Max Spread",
+      "prompt": "Write `list_range(nums)` returning the difference between the largest and smallest values in `nums`. Return `0` for empty or 1-item lists.",
+      "starterCode": "def list_range(nums):\n    if len(nums) <= 1:\n        return 0\n    # Find min and max, return largest - smallest\n    return 0\n\nprint(list_range([3, 9, 1, 7]))",
+      "tests": "assert 'list_range' in globals() and callable(list_range), 'Define `list_range(nums)`.'\nfor _arr, _exp in [([], 0), ([5], 0), ([3, 9, 1, 7], 8), ([-10, -2, -5], 8), ([4, 4], 0)]:\n    assert list_range(_arr) == _exp, f'list_range({_arr}) expected {_exp}, got {list_range(_arr)!r}.'"
+    }
   },
   "runningNote": {
     "definition": "Lists are ordered, mutable sequences with O(1) indexing (`nums[-1]` for last) and safe range slicing.",

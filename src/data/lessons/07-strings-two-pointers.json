@@ -70,7 +70,14 @@
         "starterCode": "def reverse_vowels(text):\n    chars = list(text)\n    vowels = set('aeiouAEIOU')\n    left, right = 0, len(chars) - 1\n    # Use two pointers to swap vowels only\n    return ''.join(chars)\n\nprint(reverse_vowels(\"hello\"))",
         "tests": "assert 'reverse_vowels' in globals() and callable(reverse_vowels), 'Define `reverse_vowels(text)`.'\nfor _txt, _exp in [('hello', 'holle'), ('aEi', 'iEa'), ('', ''), ('sky', 'sky'), ('TarkLab', 'TarkLab')]:\n    assert reverse_vowels(_txt) == _exp, f'reverse_vowels({_txt!r}) expected {_exp!r}, got {reverse_vowels(_txt)!r}.'"
       }
-    ]
+    ],
+    "q2Challenge": {
+      "id": "07-q2-code",
+      "title": "Count Clean Words",
+      "prompt": "Write `count_words(text)` returning how many words are inside `text`, ignoring extra spaces or tabs (`\"\"` and `\"   \"` → `0`).",
+      "starterCode": "def count_words(text):\n    # Return the number of words cleanly\n    return 0\n\nprint(count_words(\"  one   two  three  \"))",
+      "tests": "assert 'count_words' in globals() and callable(count_words), 'Define `count_words(text)`.'\nfor _t, _exp in [('', 0), ('   ', 0), ('hello', 1), ('  one   two\\tthree  ', 3)]:\n    assert count_words(_t) == _exp, f'count_words({_t!r}) expected {_exp}, got {count_words(_t)!r}.'"
+    }
   },
   "runningNote": {
     "definition": "Two pointers scan from opposite ends (`left`/`right`) in O(n) time and O(1) extra space without copying the string.",

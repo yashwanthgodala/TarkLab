@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   BrainCircuit,
@@ -69,6 +70,7 @@ export default function LessonPanel({
   onPassStage2,
   onRevealHint,
   onLoadCode,
+  onOpenRoadmap,
 }) {
   const [selectedOption, setSelectedOption] = useState(null);
   const [answerFeedback, setAnswerFeedback] = useState(null);
@@ -129,13 +131,13 @@ export default function LessonPanel({
       className="flex flex-col border-b border-border-subtle bg-surface md:h-full md:w-[45%] md:min-w-[320px] md:overflow-y-auto md:border-r md:border-b-0 lg:w-[42%]"
     >
       {/* Lesson Switcher Header with Strict Sequential Locks */}
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3 sm:px-4">
-        <span className="shrink-0 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-          Track {completedLessons.length}/{lessons.length}
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border-subtle bg-surface-elevated/60 px-3 py-1.5 sm:px-4">
+        <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted sm:text-[11px]">
+          Phase 1 · Foundations ({completedLessons.length}/{lessons.length})
         </span>
 
         <div
-          className="flex min-w-0 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="tablist"
           aria-label="Choose lesson"
         >
@@ -185,6 +187,15 @@ export default function LessonPanel({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            onClick={onOpenRoadmap}
+            className="ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-dashed border-sky-400/35 bg-sky-400/5 px-2 font-mono text-[10px] font-medium text-sky-300 transition-colors hover:border-sky-400/70 hover:bg-sky-400/15"
+            title="View Phase 2 (DSA Patterns) & Phase 3 (Interview Mastery)"
+          >
+            + Phase 2 &amp; 3
+          </button>
         </div>
       </div>
 
@@ -294,6 +305,35 @@ export default function LessonPanel({
                 <span className="font-mono font-medium text-accent">Key insight: </span>
                 {renderInlineCode(lesson.stage1.takeaway)}
               </div>
+
+              {(lesson.runningNote?.commonTrap ||
+                (Array.isArray(lesson.commonMistakes) &&
+                  lesson.commonMistakes.length > 0)) && (
+                <div className="rounded-lg border border-amber-400/25 bg-amber-400/[0.06] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-1">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                        Watch Out — Common Mistakes
+                      </p>
+                      {lesson.runningNote?.commonTrap && (
+                        <p>{renderInlineCode(lesson.runningNote.commonTrap)}</p>
+                      )}
+                      {Array.isArray(lesson.commonMistakes) &&
+                        lesson.commonMistakes.length > 0 && (
+                          <ul className="list-disc space-y-0.5 pl-4 text-amber-200/85">
+                            {lesson.commonMistakes.map((mistake) => (
+                              <li key={mistake}>{renderInlineCode(mistake)}</li>
+                            ))}
+                          </ul>
+                        )}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <button
                 type="button"

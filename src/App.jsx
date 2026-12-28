@@ -232,8 +232,10 @@ export default function App() {
           onPassStage2={unlockStage3}
           onRevealHint={recordHintRevealed}
           onLoadCode={setCode}
+          onOpenRoadmap={handleOpenRoadmap}
         />
         <WorkspacePanel
+          activeLessonId={activeLessonId}
           code={code}
           onCodeChange={setCode}
           isChallengeStage={activeStage === 3}

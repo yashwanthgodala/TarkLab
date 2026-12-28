@@ -78,7 +78,27 @@ function EditorSkeleton() {
   );
 }
 
+function buildWhyComplexityLine(metrics) {
+  if (!metrics) return '';
+  if (metrics.reason) {
+    return metrics.reason
+      .replace(/^(Good|Optimal):\s*/i, '')
+      .replace(/^\w/, (ch) => ch.toUpperCase());
+  }
+  if (metrics.estimated === 'O(1)') {
+    return 'No loops or growing data structures — runs in a fixed number of steps.';
+  }
+  if (metrics.nestedLoops || metrics.estimated === 'O(n²)') {
+    return 'A loop inside a loop repeats work for every element.';
+  }
+  if (metrics.estimated === 'O(n log n)') {
+    return 'Sorting dominates runtime with O(n log n) comparisons.';
+  }
+  return 'A single loop processes each element once as input grows.';
+}
+
 export default function WorkspacePanel({
+  activeLessonId,
   code,
   onCodeChange,
   isChallengeStage,
@@ -97,6 +117,14 @@ export default function WorkspacePanel({
 
   const { status, output, error, runCode, clearOutput, stopAndReset } =
     usePyodide();
+
+  // Clear stale terminal output, pass banner, and Complexity Card on lesson switch
+  useEffect(() => {
+    setHasRun(false);
+    setCheckResult(null);
+    setMetrics(null);
+    clearOutput();
+  }, [activeLessonId, clearOutput]);
 
   // Keep parent informed of the latest terminal error for Tark AI context
   useEffect(() => {
@@ -179,8 +207,8 @@ export default function WorkspacePanel({
       className="flex flex-1 flex-col bg-canvas md:h-full md:min-w-0"
     >
       {/* Code Editor — Top 65% */}
-      <div className="flex min-h-[300px] flex-col border-b border-border-subtle md:min-h-0 md:basis-[65%]">
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3">
+      <div className="flex min-h-[280px] flex-col border-b border-border-subtle md:min-h-0 md:basis-[65%]">
+        <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3 py-1">
           <div className="flex h-full items-center gap-2 border-b-2 border-accent px-1.5 font-mono text-xs text-ink">
             <FileCode2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>main.py</span>
@@ -355,6 +383,13 @@ export default function WorkspacePanel({
                 </span>
               </div>
 
+              <p className="mt-1.5 font-sans text-[11px] leading-relaxed text-ink">
+                <span className="font-mono font-semibold text-accent">
+                  Why ~{metrics.estimated}:{' '}
+                </span>
+                {buildWhyComplexityLine(metrics)}
+              </p>
+
               {metrics.smallMs !== null && metrics.largeMs !== null && (
                 <div className="mt-2.5 space-y-1.5 font-mono text-[10px]">
                   <div className="flex items-center gap-2">
@@ -413,10 +448,11 @@ export default function WorkspacePanel({
                 </div>
               )}
 
-              <p className="mt-2 font-sans text-[11px] leading-relaxed text-ink-muted">
-                {metrics.reason}
-                {metrics.note ? ` ${metrics.note}` : ''}
-              </p>
+              {metrics.note && (
+                <p className="mt-2 font-sans text-[11px] leading-relaxed text-ink-muted">
+                  {metrics.note}
+                </p>
+              )}
 
               {!metrics.isOptimal && (
                 <div className="mt-2 inline-flex items-center gap-1.5 rounded border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 font-mono text-[10px] font-medium text-amber-200">

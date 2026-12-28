@@ -1,4 +1,5 @@
-const DEFAULT_MODEL = 'gemini-3.8-flash';
+const PRIMARY_MODEL = 'gemini-3.8-flash';
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
 const SOCRATIC_SYSTEM_PROMPT = [
   'You are Tark AI, a concise Socratic Python tutor inside TarkLab.',
@@ -20,6 +21,31 @@ function redactKey(text, apiKey) {
   return String(text).split(apiKey).join('[REDACTED]');
 }
 
+async function callGemini(model, apiKey, payload) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const rawText = await response.text();
+  let data = null;
+  try {
+    data = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    data = null;
+  }
+
+  return { response, data, rawText, model };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -33,11 +59,6 @@ export default async function handler(req, res) {
         'Tark AI is not configured yet. Add GEMINI_API_KEY in Vercel Environment Variables and redeploy.',
     });
   }
-
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent`;
 
   let body = req.body;
   if (typeof body === 'string') {
@@ -69,52 +90,51 @@ export default async function handler(req, res) {
     .filter(Boolean)
     .join('\n\n');
 
-  try {
-    const geminiResponse = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
+  const payload = {
+    system_instruction: {
+      parts: [{ text: SOCRATIC_SYSTEM_PROMPT }],
+    },
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: userContext }],
       },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: SOCRATIC_SYSTEM_PROMPT }],
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userContext }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 1024,
-        },
-      }),
-    });
+    ],
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 1024,
+    },
+  };
 
-    const rawText = await geminiResponse.text();
-    let data = null;
-    try {
-      data = rawText ? JSON.parse(rawText) : null;
-    } catch {
-      data = null;
+  try {
+    let result = await callGemini(PRIMARY_MODEL, apiKey, payload);
+
+    // Retry once on transient overload or rate limits with the lite fallback model
+    if (result.response.status === 503 || result.response.status === 429) {
+      console.warn('Primary Gemini model busy, retrying with fallback:', {
+        primaryModel: PRIMARY_MODEL,
+        status: result.response.status,
+        fallbackModel: FALLBACK_MODEL,
+      });
+      result = await callGemini(FALLBACK_MODEL, apiKey, payload);
     }
 
-    if (!geminiResponse.ok) {
+    const { response, data, rawText, model } = result;
+
+    if (!response.ok) {
       const googleMessage = redactKey(
-        data?.error?.message || rawText.slice(0, 400) || geminiResponse.statusText,
+        data?.error?.message || rawText.slice(0, 400) || response.statusText,
         apiKey
       );
       console.error('Gemini API error:', {
-        status: geminiResponse.status,
+        status: response.status,
         model,
         message: googleMessage,
       });
 
-      return res.status(geminiResponse.status).json({
-        error: `Gemini API (${geminiResponse.status}): ${googleMessage}`,
-        status: geminiResponse.status,
+      return res.status(response.status).json({
+        error: `Gemini API (${response.status}): ${googleMessage}`,
+        status: response.status,
         model,
       });
     }
@@ -138,7 +158,7 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ reply });
+    return res.status(200).json({ reply, model });
   } catch (err) {
     const message = redactKey(
       err instanceof Error ? err.message : String(err),

@@ -4,6 +4,15 @@
   "title": "Nested Loops & Big-O Tradeoffs",
   "patternTag": "O(n²) → O(n) Optimization",
   "timeComplexity": "O(n) time · O(n) space",
+  "optimalComplexity": "O(n)",
+  "complexityNote": "Nested loops check every pair in O(n²); a `seen` dict turns the partner search into O(1) lookup for a single O(n) pass.",
+  "benchmarkInput": {
+    "smallN": 150,
+    "largeN": 1500,
+    "iters": 2,
+    "smallExpr": "two_sum_indices(list(range(150)), 297)",
+    "largeExpr": "two_sum_indices(list(range(1500)), 2997)"
+  },
   "stage1": {
     "heading": "Trade memory for massive speedups",
     "summary": "A nested loop compares every pair in `O(n²)` time — fine for 10 items, brutal for 10,000. Storing previously seen values in a dictionary turns the inner search into an `O(1)` lookup, collapsing runtime to `O(n)`.",

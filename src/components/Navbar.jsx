@@ -1,4 +1,4 @@
-import { Flame, NotebookPen, Snowflake, Terminal, Zap } from 'lucide-react';
+import { Compass, Flame, NotebookPen, Snowflake, Terminal, Zap } from 'lucide-react';
 
 export default function Navbar({
   xp = 0,
@@ -7,6 +7,7 @@ export default function Navbar({
   completedCount = 0,
   totalLessons = 3,
   onOpenNotes,
+  onOpenRoadmap,
 }) {
   const progressPercent =
     totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
@@ -55,6 +56,16 @@ export default function Navbar({
               </span>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenRoadmap}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-slate-500 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            title="View Phase 1–3 Track Roadmap"
+          >
+            <Compass className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+            <span className="hidden sm:inline">Roadmap</span>
+          </button>
 
           <button
             type="button"

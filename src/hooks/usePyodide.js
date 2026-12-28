@@ -63,11 +63,17 @@ export function usePyodide() {
       const nextOutput = msg.output ?? '';
       const nextError = msg.error ?? null;
       const nextStatus = msg.status === 'error' ? 'error' : 'ready';
+      const nextMetrics = msg.metrics ?? null;
 
       setOutput(nextOutput);
       setError(nextError);
       setStatus(nextStatus);
-      resolvePending({ output: nextOutput, error: nextError, status: nextStatus });
+      resolvePending({
+        output: nextOutput,
+        error: nextError,
+        status: nextStatus,
+        metrics: nextMetrics,
+      });
     };
 
     worker.onerror = (event) => {
@@ -98,7 +104,7 @@ export function usePyodide() {
   }, [spawnWorker, resolvePending]);
 
   const runCode = useCallback(
-    (code) => {
+    (code, benchmark = null) => {
       if (!workerRef.current || status === 'loading' || status === 'running') {
         return Promise.resolve(null);
       }
@@ -113,7 +119,7 @@ export function usePyodide() {
 
       return new Promise((resolve) => {
         pendingResolveRef.current = resolve;
-        workerRef.current.postMessage({ id, code });
+        workerRef.current.postMessage({ id, code, benchmark });
       });
     },
     [status, resolvePending]

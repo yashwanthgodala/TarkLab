@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileCode2,
+  Gauge,
   Loader2,
   Play,
   Sparkles,
@@ -10,6 +11,7 @@ import {
   SquareTerminal,
   Trash2,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { usePyodide } from '../hooks/usePyodide.js';
 
@@ -82,12 +84,16 @@ export default function WorkspacePanel({
   isChallengeStage,
   challengeTests,
   lessonTitle,
+  optimalComplexity,
+  complexityNote,
+  benchmarkInput,
   onChallengePass,
   onOpenTutor,
   onTerminalErrorChange,
 }) {
   const [hasRun, setHasRun] = useState(false);
   const [checkResult, setCheckResult] = useState(null);
+  const [metrics, setMetrics] = useState(null);
 
   const { status, output, error, runCode, clearOutput, stopAndReset } =
     usePyodide();
@@ -105,6 +111,7 @@ export default function WorkspacePanel({
     if (!canRun) return;
     setHasRun(true);
     setCheckResult(null);
+    setMetrics(null);
     runCode(code);
   };
 
@@ -112,13 +119,23 @@ export default function WorkspacePanel({
     if (!canRun || !challengeTests) return;
     setHasRun(true);
     setCheckResult(null);
+    setMetrics(null);
 
     const script = buildGradingScript(code, challengeTests);
-    const result = await runCode(script);
+    const benchmark = {
+      userCode: code,
+      optimalComplexity: optimalComplexity || 'O(n)',
+      complexityNote: complexityNote || '',
+      ...(benchmarkInput || {}),
+    };
+    const result = await runCode(script, benchmark);
     if (!result) return;
 
     if (!result.error) {
-      const reward = onChallengePass(code);
+      const nextMetrics = result.metrics ?? null;
+      setMetrics(nextMetrics);
+      const isOptimal = nextMetrics ? nextMetrics.isOptimal : true;
+      const reward = onChallengePass(code, { isOptimal });
       const xpSuffix =
         reward && reward.xpAwarded > 0
           ? ` (+${reward.xpAwarded} XP — ${reward.rewardLabel})`
@@ -138,12 +155,14 @@ export default function WorkspacePanel({
   const handleClear = () => {
     setHasRun(false);
     setCheckResult(null);
+    setMetrics(null);
     clearOutput();
   };
 
   const handleStop = () => {
     setHasRun(false);
     setCheckResult(null);
+    setMetrics(null);
     stopAndReset();
   };
 
@@ -304,6 +323,107 @@ export default function WorkspacePanel({
                 <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
               )}
               <span>{checkResult.message}</span>
+            </div>
+          )}
+
+          {checkResult?.passed && metrics && (
+            <div
+              className={`mb-3 rounded-lg border p-3 text-xs ${
+                metrics.isOptimal
+                  ? 'border-emerald-500/30 bg-canvas'
+                  : 'border-amber-400/35 bg-amber-400/[0.06]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-ink">
+                  <Gauge
+                    className={`h-3.5 w-3.5 ${
+                      metrics.isOptimal ? 'text-emerald-400' : 'text-amber-400'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  Complexity &amp; Consequence
+                </span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
+                    metrics.isOptimal
+                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                      : 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+                  }`}
+                >
+                  Your code: ~{metrics.estimated} | Target: {metrics.optimal}
+                </span>
+              </div>
+
+              {metrics.smallMs !== null && metrics.largeMs !== null && (
+                <div className="mt-2.5 space-y-1.5 font-mono text-[10px]">
+                  <div className="flex items-center gap-2">
+                    <span className="w-24 shrink-0 text-ink-subtle tabular-nums">
+                      n={metrics.smallN}: {metrics.smallMs}ms
+                    </span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
+                      <div
+                        className="h-full rounded-full bg-sky-400/80 transition-[width] duration-500"
+                        style={{
+                          width: `${Math.max(
+                            4,
+                            Math.min(
+                              100,
+                              (metrics.smallMs /
+                                Math.max(metrics.largeMs, metrics.smallMs, 0.001)) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-24 shrink-0 text-ink-muted tabular-nums">
+                      n={metrics.largeN}: {metrics.largeMs}ms
+                    </span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-500 ${
+                          metrics.isOptimal ? 'bg-emerald-400' : 'bg-amber-400'
+                        }`}
+                        style={{
+                          width: `${Math.max(
+                            6,
+                            Math.min(
+                              100,
+                              (metrics.largeMs /
+                                Math.max(metrics.largeMs, metrics.smallMs, 0.001)) *
+                                100
+                            )
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    {metrics.ratio !== null && (
+                      <span
+                        className={`w-14 shrink-0 text-right tabular-nums ${
+                          metrics.isOptimal ? 'text-emerald-300' : 'text-amber-300'
+                        }`}
+                      >
+                        {metrics.ratio}×
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-2 font-sans text-[11px] leading-relaxed text-ink-muted">
+                {metrics.reason}
+                {metrics.note ? ` ${metrics.note}` : ''}
+              </p>
+
+              {!metrics.isOptimal && (
+                <div className="mt-2 inline-flex items-center gap-1.5 rounded border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 font-mono text-[10px] font-medium text-amber-200">
+                  <Zap className="h-3 w-3 text-amber-400" aria-hidden="true" />
+                  <span>Optimize for +25 Bonus XP (optional — next lesson unlocked)</span>
+                </div>
+              )}
             </div>
           )}
 

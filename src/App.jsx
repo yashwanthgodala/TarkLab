@@ -10,6 +10,7 @@ const RunningNotesDrawer = lazy(() =>
   import('./components/RunningNotesDrawer.jsx')
 );
 const TutorDrawer = lazy(() => import('./components/TutorDrawer.jsx'));
+const RoadmapModal = lazy(() => import('./components/RoadmapModal.jsx'));
 
 const SOLUTIONS_STORAGE_KEY = 'tarklab_solutions';
 
@@ -46,6 +47,8 @@ export default function App() {
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [hasOpenedTutor, setHasOpenedTutor] = useState(false);
   const [isTutorOpen, setIsTutorOpen] = useState(false);
+  const [hasOpenedRoadmap, setHasOpenedRoadmap] = useState(false);
+  const [isRoadmapOpen, setIsRoadmapOpen] = useState(false);
   const [terminalError, setTerminalError] = useState('');
 
   const {
@@ -119,6 +122,17 @@ export default function App() {
     setIsTutorOpen(false);
   }, []);
 
+  const handleOpenRoadmap = useCallback(() => {
+    setIsNotesOpen(false);
+    setIsTutorOpen(false);
+    setHasOpenedRoadmap(true);
+    setIsRoadmapOpen(true);
+  }, []);
+
+  const handleCloseRoadmap = useCallback(() => {
+    setIsRoadmapOpen(false);
+  }, []);
+
   const handleSelectLesson = useCallback(
     (lessonId) => {
       const idx = LESSON_MANIFEST.findIndex((item) => item.id === lessonId);
@@ -154,7 +168,7 @@ export default function App() {
   );
 
   const handleChallengePass = useCallback(
-    (passingCode) => {
+    (passingCode, options) => {
       // Save the learner's latest passing code for their Running Notes vault
       if (typeof passingCode === 'string') {
         setSolutions((prev) => {
@@ -164,7 +178,7 @@ export default function App() {
         });
       }
 
-      const reward = completeLesson(activeLessonId);
+      const reward = completeLesson(activeLessonId, options);
       const pulseId = Date.now();
       setCelebrateKey(pulseId);
 
@@ -198,6 +212,7 @@ export default function App() {
         completedCount={completedLessons.length}
         totalLessons={LESSON_MANIFEST.length}
         onOpenNotes={handleOpenNotes}
+        onOpenRoadmap={handleOpenRoadmap}
       />
 
       <main className="flex flex-1 flex-col md:min-h-0 md:flex-row">
@@ -224,11 +239,31 @@ export default function App() {
           isChallengeStage={activeStage === 3}
           challengeTests={lesson?.stage3?.tests ?? ''}
           lessonTitle={lesson?.title ?? ''}
+          optimalComplexity={
+            lesson?.optimalComplexity ??
+            lesson?.stage3?.timeComplexity?.split(' ')[0] ??
+            'O(n)'
+          }
+          complexityNote={lesson?.complexityNote ?? ''}
+          benchmarkInput={lesson?.benchmarkInput ?? null}
           onChallengePass={handleChallengePass}
           onOpenTutor={handleOpenTutor}
           onTerminalErrorChange={setTerminalError}
         />
       </main>
+
+      {hasOpenedRoadmap && (
+        <Suspense fallback={null}>
+          <RoadmapModal
+            isOpen={isRoadmapOpen}
+            onClose={handleCloseRoadmap}
+            lessons={LESSON_MANIFEST}
+            activeLessonId={activeLessonId}
+            completedLessons={completedLessons}
+            onSelectLesson={handleSelectLesson}
+          />
+        </Suspense>
+      )}
 
       {hasOpenedNotes && (
         <Suspense fallback={null}>

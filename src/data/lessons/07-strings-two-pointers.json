@@ -4,6 +4,15 @@
   "title": "Strings & Two Pointers",
   "patternTag": "Two Pointers O(n)",
   "timeComplexity": "O(n) time · O(1) space",
+  "optimalComplexity": "O(n)",
+  "complexityNote": "Two pointers walk inward with O(1) extra space; building a cleaned copy + reversed string still runs O(n) time but uses O(n) memory.",
+  "benchmarkInput": {
+    "smallN": 200,
+    "largeN": 2000,
+    "iters": 5,
+    "smallExpr": "is_palindrome('a' * 200)",
+    "largeExpr": "is_palindrome('a' * 2000)"
+  },
   "stage1": {
     "heading": "Compare from both ends without extra copies",
     "summary": "Strings are immutable in Python, so copying or reversing creates extra memory. Placing two indices at the ends (`left = 0`, `right = len(s) - 1`) and walking inward solves palindrome checks in `O(n)` time and `O(1)` extra space.",

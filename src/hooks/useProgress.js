@@ -7,6 +7,8 @@ const LEGACY_UNLOCKED_KEY = 'tarklab_unlocked_stage3';
 const DEFAULT_PROGRESS = {
   completedLessons: [],
   unlockedStage3: [],
+  optimizedLessons: [],
+  suboptimalLessons: [],
   xp: 0,
   streak: 0,
   streakFreezes: 1,
@@ -54,6 +56,12 @@ function loadInitialProgress() {
           : [],
         unlockedStage3: Array.isArray(parsed.unlockedStage3)
           ? parsed.unlockedStage3
+          : [],
+        optimizedLessons: Array.isArray(parsed.optimizedLessons)
+          ? parsed.optimizedLessons
+          : [],
+        suboptimalLessons: Array.isArray(parsed.suboptimalLessons)
+          ? parsed.suboptimalLessons
           : [],
         hintUsage:
           parsed.hintUsage && typeof parsed.hintUsage === 'object'
@@ -134,8 +142,10 @@ export function useProgress() {
   );
 
   const completeLesson = useCallback(
-    (lessonId) => {
+    (lessonId, { isOptimal = true } = {}) => {
       const alreadyCompleted = progress.completedLessons.includes(lessonId);
+      const wasSuboptimal = progress.suboptimalLessons.includes(lessonId);
+      const alreadyOptimized = progress.optimizedLessons.includes(lessonId);
       const hintsUsed = progress.hintUsage[lessonId] ?? 0;
       const reward = computeXpReward(hintsUsed);
 
@@ -160,10 +170,34 @@ export function useProgress() {
         nextStreak = 1;
       }
 
-      const xpAwarded = alreadyCompleted ? 0 : reward.amount;
+      const qualifiesForOptBonus =
+        alreadyCompleted && wasSuboptimal && isOptimal && !alreadyOptimized;
+
+      const xpAwarded = !alreadyCompleted
+        ? reward.amount
+        : qualifiesForOptBonus
+          ? 25
+          : 0;
+
+      const rewardLabel = !alreadyCompleted
+        ? reward.label
+        : qualifiesForOptBonus
+          ? 'Optimization Bonus!'
+          : 'Already Mastered';
 
       updateProgress((prev) => {
         const done = prev.completedLessons.includes(lessonId);
+        const nextSuboptimal =
+          !isOptimal && !prev.optimizedLessons.includes(lessonId)
+            ? prev.suboptimalLessons.includes(lessonId)
+              ? prev.suboptimalLessons
+              : [...prev.suboptimalLessons, lessonId]
+            : prev.suboptimalLessons.filter((id) => !(isOptimal && id === lessonId));
+        const nextOptimized =
+          isOptimal && !prev.optimizedLessons.includes(lessonId)
+            ? [...prev.optimizedLessons, lessonId]
+            : prev.optimizedLessons;
+
         return {
           ...prev,
           completedLessons: done
@@ -172,7 +206,9 @@ export function useProgress() {
           unlockedStage3: prev.unlockedStage3.includes(lessonId)
             ? prev.unlockedStage3
             : [...prev.unlockedStage3, lessonId],
-          xp: done ? prev.xp : prev.xp + reward.amount,
+          suboptimalLessons: nextSuboptimal,
+          optimizedLessons: nextOptimized,
+          xp: prev.xp + xpAwarded,
           streak: nextStreak,
           streakFreezes: nextFreezes,
           lastActiveDate: today,
@@ -181,9 +217,10 @@ export function useProgress() {
 
       return {
         xpAwarded,
-        rewardLabel: alreadyCompleted ? 'Already Mastered' : reward.label,
+        rewardLabel,
         streakUsedFreeze,
         alreadyCompleted,
+        bonusAwarded: qualifiesForOptBonus,
       };
     },
     [progress, updateProgress]

@@ -4,6 +4,15 @@
   "title": "Dictionaries & Frequency Maps",
   "patternTag": "HashMap O(1) Lookup",
   "timeComplexity": "O(n) time · O(k) space",
+  "optimalComplexity": "O(n)",
+  "complexityNote": "A frequency dict keeps lookups O(1); calling text.count(ch) inside a loop silently turns this into O(n²).",
+  "benchmarkInput": {
+    "smallN": 200,
+    "largeN": 2000,
+    "iters": 3,
+    "smallExpr": "first_unique_char('abcdefghij' * 20 + 'Z')",
+    "largeExpr": "first_unique_char('abcdefghij' * 200 + 'Z')"
+  },
   "stage1": {
     "heading": "Count fast with hash maps",
     "summary": "A dictionary maps unique keys to values with average `O(1)` lookup and update. Frequency maps (`counts[key] = counts.get(key, 0) + 1`) are the backbone of dozens of LeetCode array and string problems.",

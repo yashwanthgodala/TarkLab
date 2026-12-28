@@ -148,17 +148,23 @@ def _tk_analyze():
     is_optimal = est_rank <= opt_rank
 
     if uses_count_in_loop:
-        reason = "Calling .count() inside a loop re-scans the input on every step, turning it into O(n²)."
+        why = "Calling .count() inside a loop re-scans the input on every step, turning it into O(n²)."
+        scale_tip = "Counting once into a dict before looping drops this from O(n²) down to O(n)."
     elif max_loop >= 2 or (empirical_quad and est_rank > opt_rank):
-        reason = "Nested loop repeats work for every element — runtime jumps sharply as input size grows."
+        why = "A loop inside a loop repeats work for every element."
+        scale_tip = "Storing seen values in a dict or set avoids the inner loop and drops this to O(n)."
     elif uses_sort and est_rank > opt_rank:
-        reason = "Sorting adds O(n log n) overhead when a single linear pass can solve it faster."
+        why = "Sorting dominates runtime with O(n log n) comparisons."
+        scale_tip = "Tracking values in a single pass skips sorting and keeps time at O(n)."
     elif estimated == "O(n)" and uses_hash:
-        reason = "Good: single pass + O(1) dict/set lookup avoids repeated scanning."
+        why = "Your loop visits each item once using fast O(1) dict/set lookups."
+        scale_tip = "Nice scaling — replacing the dict with a nested loop would jump this to O(n²)."
     elif estimated == "O(n)":
-        reason = "Good: single linear pass — work scales evenly with input size."
+        why = "Your loop visits each item once as input size grows."
+        scale_tip = "Putting a second loop or list scan inside it would jump this to O(n²)."
     else:
-        reason = "Optimal: constant work regardless of input size."
+        why = "No loops or growing scans — runs a fixed number of lines regardless of input size."
+        scale_tip = "Adding a loop over an input list would move this to O(n)."
 
     print("${METRICS_PREFIX}" + _tk_json.dumps({
         "estimated": estimated,
@@ -169,7 +175,9 @@ def _tk_analyze():
         "smallMs": small_ms,
         "largeMs": large_ms,
         "ratio": ratio,
-        "reason": reason,
+        "reason": why,
+        "why": why,
+        "scaleTip": scale_tip,
         "note": note,
         "nestedLoops": max_loop >= 2,
     }))

@@ -29,7 +29,17 @@
       "10 []"
     ],
     "correctIndex": 1,
-    "explanation": "Negative index `-1` reads the last item (`30`) in O(1) time. Unlike direct indexing, Python slicing clamps out-of-range bounds and returns an empty list `[]`."
+    "explanation": "Negative index `-1` reads the last item (`30`) in O(1) time. Unlike direct indexing, Python slicing clamps out-of-range bounds and returns an empty list `[]`.",
+    "bonusQuestions": [
+      {
+        "id": "04-q2",
+        "question": "Alias vs copy puzzle: what does this print?",
+        "snippet": "a = [1, 2]\nb = a[:]\nb.append(3)\nprint(len(a), len(b))",
+        "options": ["3 3", "2 3", "2 2", "TypeError"],
+        "correctIndex": 1,
+        "explanation": "`a[:]` creates a shallow copy of the list, so appending to `b` leaves `a` untouched at length `2`."
+      }
+    ]
   },
   "stage3": {
     "patternTag": "Linear Scan O(n)",
@@ -51,7 +61,16 @@
         "text": "In a single pass over `nums`: if `x` beats `largest`, move old `largest` into `second` and update `largest`. Else if `x` is strictly smaller than `largest` and beats `second` (or `second is None`), update `second`."
       }
     ],
-    "tests": "assert 'second_largest' in globals() and callable(second_largest), 'Define a function named `second_largest(nums)`.'\nfor _arr, _expected in [([], None), ([5], None), ([4, 4, 4], None), ([3, 7, 2, 9, 5], 7), ([1, 2, 2], 1), ([-10, -3, -20, -3], -10), ([100, 99, 100], 99)]:\n    _actual = second_largest(_arr)\n    assert _actual == _expected, f'second_largest({_arr}) expected {_expected!r} but got {_actual!r}.'"
+    "tests": "assert 'second_largest' in globals() and callable(second_largest), 'Define a function named `second_largest(nums)`.'\nfor _arr, _expected in [([], None), ([5], None), ([4, 4, 4], None), ([3, 7, 2, 9, 5], 7), ([1, 2, 2], 1), ([-10, -3, -20, -3], -10), ([100, 99, 100], 99)]:\n    _actual = second_largest(_arr)\n    assert _actual == _expected, f'second_largest({_arr}) expected {_expected!r} but got {_actual!r}.'",
+    "bonusChallenges": [
+      {
+        "id": "04-b1",
+        "title": "Rotate Right by 1",
+        "prompt": "Write `rotate_right_one(nums)` that returns a **new** list shifted right by 1 position (`[1, 2, 3]` → `[3, 1, 2]`). Handle `[]` and 1-item lists safely without mutating `nums`.",
+        "starterCode": "def rotate_right_one(nums):\n    if len(nums) <= 1:\n        return nums[:]\n    # Combine the last item with everything before it\n    return []\n\nprint(rotate_right_one([1, 2, 3]))",
+        "tests": "assert 'rotate_right_one' in globals() and callable(rotate_right_one), 'Define `rotate_right_one(nums)`.'\n_orig = [1, 2, 3, 4]\nassert rotate_right_one(_orig) == [4, 1, 2, 3], 'Failed on [1, 2, 3, 4].'\nassert _orig == [1, 2, 3, 4], 'Do not mutate the input list!'\nassert rotate_right_one([]) == [], 'Empty list should return [].'\nassert rotate_right_one([9]) == [9], 'Single-item list should return [9].'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "Lists are ordered, mutable sequences with O(1) indexing (`nums[-1]` for last) and safe range slicing.",

@@ -24,7 +24,7 @@ const PHASE_3_TOPICS = [
   { order: 19, title: 'Graphs' },
   { order: 20, title: 'Greedy' },
   { order: 21, title: 'Dynamic Programming' },
-  { order: 22, title: 'Interview Capstone' },
+  { order: 22, title: 'Boss Capstone' },
 ];
 
 export default function RoadmapModal({
@@ -95,7 +95,7 @@ export default function RoadmapModal({
               aria-hidden="true"
             />
 
-            {/* Phase 1: Active */}
+            {/* Level 1: Active */}
             <section className="relative pl-10">
               <div className="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-sky-400/50 bg-sky-400/15">
                 <span className="h-2 w-2 rounded-full bg-accent" />
@@ -105,10 +105,10 @@ export default function RoadmapModal({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                      Phase 1 · Active
+                      Level 1 · Active
                     </p>
                     <h3 className="text-sm font-semibold text-ink">
-                      Python Foundations (Lessons 1–8)
+                      Core Moves (1–8)
                     </h3>
                   </div>
                   <span className="font-mono text-[11px] font-medium text-emerald-300 tabular-nums">
@@ -174,7 +174,7 @@ export default function RoadmapModal({
               </div>
             </section>
 
-            {/* Phase 2: Coming Soon */}
+            {/* Level 2: Coming Soon */}
             <section className="relative pl-10">
               <div className="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border-subtle bg-surface-elevated">
                 <Lock className="h-2.5 w-2.5 text-ink-subtle" />
@@ -184,10 +184,10 @@ export default function RoadmapModal({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-subtle">
-                      Phase 2 · Coming Soon
+                      Level 2 · Coming Soon
                     </p>
                     <h3 className="text-sm font-semibold text-ink-muted">
-                      Core DSA Patterns (Lessons 9–15)
+                      Pattern Puzzles (9–15)
                     </h3>
                   </div>
                   <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-subtle">
@@ -211,7 +211,7 @@ export default function RoadmapModal({
               </div>
             </section>
 
-            {/* Phase 3: Coming Soon */}
+            {/* Level 3: Coming Soon */}
             <section className="relative pl-10">
               <div className="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border-subtle bg-surface-elevated">
                 <Lock className="h-2.5 w-2.5 text-ink-subtle" />
@@ -221,10 +221,10 @@ export default function RoadmapModal({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-ink-subtle">
-                      Phase 3 · Coming Soon
+                      Level 3 · Coming Soon
                     </p>
                     <h3 className="text-sm font-semibold text-ink-muted">
-                      Interview Mastery (Lessons 16–22)
+                      Boss Battles (16–22)
                     </h3>
                   </div>
                   <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-subtle">

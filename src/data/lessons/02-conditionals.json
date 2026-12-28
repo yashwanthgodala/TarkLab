@@ -4,7 +4,7 @@
   "title": "If / Else Logic",
   "stage1": {
     "heading": "Guard edge cases first",
-    "summary": "Conditionals let Python choose one branch top-to-bottom. In interviews, checking boundary and empty-input guards first keeps logic readable and prevents crashes.",
+    "summary": "Conditionals let Python choose one branch top-to-bottom. Checking boundary and empty-input guards first keeps logic readable and prevents crashes.",
     "snippet": "temperature = 28\nif temperature >= 30:\n    print(\"Hot day\")\nelif temperature >= 20:\n    print(\"Warm day\")\nelse:\n    print(\"Cool day\")",
     "takeaway": "Python's `and` operator short-circuits: if the left side is `False`, the right side is never evaluated."
   },
@@ -18,7 +18,17 @@
       "Prints True"
     ],
     "correctIndex": 1,
-    "explanation": "Because `len(nums) > 0` is False, Python stops evaluating the `and` expression immediately and never touches `nums[0]`, returning 0 safely."
+    "explanation": "Because `len(nums) > 0` is False, Python stops evaluating the `and` expression immediately and never touches `nums[0]`, returning 0 safely.",
+    "bonusQuestions": [
+      {
+        "id": "02-q2",
+        "question": "Truthiness puzzle: what does this print?",
+        "snippet": "if 0:\n    print(\"A\")\nelif \"0\":\n    print(\"B\")\nelse:\n    print(\"C\")",
+        "options": ["A", "B", "C", "TypeError"],
+        "correctIndex": 1,
+        "explanation": "The integer `0` is falsy, but the non-empty string `\"0\"` is truthy — so Python prints `B`!"
+      }
+    ]
   },
   "stage3": {
     "patternTag": "Boundary Guards",
@@ -40,7 +50,16 @@
         "text": "Structure it as an `if / elif / else` guard chain. Checking `n > 0` and `n < 0` leaves `0` cleanly for the final `else` branch."
       }
     ],
-    "tests": "assert 'classify_number' in globals() and callable(classify_number), 'Define a function named `classify_number(n)`.'\nfor _val, _expected in [(-10**9, 'negative'), (-10, 'negative'), (-1, 'negative'), (0, 'zero'), (1, 'positive'), (42, 'positive'), (10**9, 'positive')]:\n    _actual = classify_number(_val)\n    assert isinstance(_actual, str), f'classify_number({_val}) must return a string, got {type(_actual).__name__}.'\n    assert _actual.strip().lower() == _expected, f'For n={_val}, expected \"{_expected}\" but got {_actual!r}.'"
+    "tests": "assert 'classify_number' in globals() and callable(classify_number), 'Define a function named `classify_number(n)`.'\nfor _val, _expected in [(-10**9, 'negative'), (-10, 'negative'), (-1, 'negative'), (0, 'zero'), (1, 'positive'), (42, 'positive'), (10**9, 'positive')]:\n    _actual = classify_number(_val)\n    assert isinstance(_actual, str), f'classify_number({_val}) must return a string, got {type(_actual).__name__}.'\n    assert _actual.strip().lower() == _expected, f'For n={_val}, expected \"{_expected}\" but got {_actual!r}.'",
+    "bonusChallenges": [
+      {
+        "id": "02-b1",
+        "title": "FizzBuzz Word",
+        "prompt": "Write `fizz_buzz_word(n)` that returns `\"FizzBuzz\"` if `n` is divisible by both 3 and 5, `\"Fizz\"` if by 3, `\"Buzz\"` if by 5, else `str(n)`.",
+        "starterCode": "def fizz_buzz_word(n):\n    # Check the combined 3 & 5 rule FIRST!\n    return str(n)\n\nprint(fizz_buzz_word(15))",
+        "tests": "assert 'fizz_buzz_word' in globals() and callable(fizz_buzz_word), 'Define `fizz_buzz_word(n)`.'\nfor _n, _exp in [(15, 'FizzBuzz'), (9, 'Fizz'), (10, 'Buzz'), (7, '7'), (0, 'FizzBuzz')]:\n    assert fizz_buzz_word(_n) == _exp, f'fizz_buzz_word({_n}) expected {_exp!r} but got {fizz_buzz_word(_n)!r}.'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "if / elif / else runs the first matching branch; `and` / `or` short-circuit left-to-right.",

@@ -9,6 +9,7 @@ const DEFAULT_PROGRESS = {
   unlockedStage3: [],
   optimizedLessons: [],
   suboptimalLessons: [],
+  completedBonuses: [],
   xp: 0,
   streak: 0,
   streakFreezes: 1,
@@ -62,6 +63,9 @@ function loadInitialProgress() {
           : [],
         suboptimalLessons: Array.isArray(parsed.suboptimalLessons)
           ? parsed.suboptimalLessons
+          : [],
+        completedBonuses: Array.isArray(parsed.completedBonuses)
+          ? parsed.completedBonuses
           : [],
         hintUsage:
           parsed.hintUsage && typeof parsed.hintUsage === 'object'
@@ -226,10 +230,31 @@ export function useProgress() {
     [progress, updateProgress]
   );
 
+  const awardBonusXp = useCallback(
+    (bonusKey, amount = 20) => {
+      if (!bonusKey || progress.completedBonuses.includes(bonusKey)) {
+        return { xpAwarded: 0, alreadyCompleted: true };
+      }
+
+      updateProgress((prev) => {
+        if (prev.completedBonuses.includes(bonusKey)) return prev;
+        return {
+          ...prev,
+          completedBonuses: [...prev.completedBonuses, bonusKey],
+          xp: prev.xp + amount,
+        };
+      });
+
+      return { xpAwarded: amount, alreadyCompleted: false };
+    },
+    [progress.completedBonuses, updateProgress]
+  );
+
   return {
     ...progress,
     unlockStage3,
     recordHintRevealed,
     completeLesson,
+    awardBonusXp,
   };
 }

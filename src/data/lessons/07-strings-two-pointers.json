@@ -29,7 +29,17 @@
       "It returns False for 'aba'"
     ],
     "correctIndex": 1,
-    "explanation": "When `left` and `right` meet on the single middle character `'b'`, it trivially matches itself — no comparison needed."
+    "explanation": "When `left` and `right` meet on the single middle character `'b'`, it trivially matches itself — no comparison needed.",
+    "bonusQuestions": [
+      {
+        "id": "07-q2",
+        "question": "Immutability puzzle: what does this print?",
+        "snippet": "s = \"hi\"\ns.upper()\nprint(s)",
+        "options": ["HI", "hi", "Hi", "AttributeError"],
+        "correctIndex": 1,
+        "explanation": "Strings are immutable! `s.upper()` creates and returns a new string `'HI'`, which was ignored because it wasn't assigned back to `s`."
+      }
+    ]
   },
   "stage3": {
     "patternTag": "Two Pointers O(n)",
@@ -51,7 +61,16 @@
         "text": "Compare `text[left].lower()` against `text[right].lower()`. If they differ, return `False` immediately; otherwise step both pointers inward (`left += 1`, `right -= 1`)."
       }
     ],
-    "tests": "assert 'is_palindrome' in globals() and callable(is_palindrome), 'Define a function named `is_palindrome(text)`.'\nfor _txt, _exp in [('racecar', True), ('A man, a plan, a canal: Panama', True), ('', True), ('a', True), ('   ', True), ('!!!', True), ('race a car', False), ('0P', False), (\"No 'x' in Nixon\", True)]:\n    _act = is_palindrome(_txt)\n    assert _act is _exp, f'is_palindrome({_txt!r}) expected {_exp!r} but got {_act!r}.'"
+    "tests": "assert 'is_palindrome' in globals() and callable(is_palindrome), 'Define a function named `is_palindrome(text)`.'\nfor _txt, _exp in [('racecar', True), ('A man, a plan, a canal: Panama', True), ('', True), ('a', True), ('   ', True), ('!!!', True), ('race a car', False), ('0P', False), (\"No 'x' in Nixon\", True)]:\n    _act = is_palindrome(_txt)\n    assert _act is _exp, f'is_palindrome({_txt!r}) expected {_exp!r} but got {_act!r}.'",
+    "bonusChallenges": [
+      {
+        "id": "07-b1",
+        "title": "Reverse Only Vowels",
+        "prompt": "Write `reverse_vowels(text)` that swaps only the vowels (`a, e, i, o, u`, any case) while keeping consonants in place. Example: `\"hello\"` → `\"holle\"`.",
+        "starterCode": "def reverse_vowels(text):\n    chars = list(text)\n    vowels = set('aeiouAEIOU')\n    left, right = 0, len(chars) - 1\n    # Use two pointers to swap vowels only\n    return ''.join(chars)\n\nprint(reverse_vowels(\"hello\"))",
+        "tests": "assert 'reverse_vowels' in globals() and callable(reverse_vowels), 'Define `reverse_vowels(text)`.'\nfor _txt, _exp in [('hello', 'holle'), ('aEi', 'iEa'), ('', ''), ('sky', 'sky'), ('TarkLab', 'TarkLab')]:\n    assert reverse_vowels(_txt) == _exp, f'reverse_vowels({_txt!r}) expected {_exp!r}, got {reverse_vowels(_txt)!r}.'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "Two pointers scan from opposite ends (`left`/`right`) in O(n) time and O(1) extra space without copying the string.",

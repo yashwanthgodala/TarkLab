@@ -126,12 +126,15 @@ export function usePyodide() {
   );
 
   const clearOutput = useCallback(() => {
+    // Invalidate any in-flight run so late output from a previous lesson cannot leak in
+    activeIdRef.current = null;
+    resolvePending(null);
     setOutput('');
     setError(null);
     if (isReadyRef.current) {
       setStatus('ready');
     }
-  }, []);
+  }, [resolvePending]);
 
   const stopAndReset = useCallback(() => {
     setOutput('');

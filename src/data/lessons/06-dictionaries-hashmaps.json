@@ -15,7 +15,7 @@
   },
   "stage1": {
     "heading": "Count fast with hash maps",
-    "summary": "A dictionary maps unique keys to values with average `O(1)` lookup and update. Frequency maps (`counts[key] = counts.get(key, 0) + 1`) are the backbone of dozens of LeetCode array and string problems.",
+    "summary": "A dictionary maps unique keys to values with average `O(1)` lookup and update. Frequency maps (`counts[key] = counts.get(key, 0) + 1`) unlock tons of clever array and string puzzles.",
     "snippet": "word = \"banana\"\ncounts = {}\nfor ch in word:\n    counts[ch] = counts.get(ch, 0) + 1\nprint(counts)",
     "takeaway": "Use `counts.get(key, 0)` instead of `counts[key]` when a key might not exist yet to avoid crashing with `KeyError`."
   },
@@ -29,17 +29,27 @@
       "1 — O(1) average"
     ],
     "correctIndex": 1,
-    "explanation": "`.get('z', 0)` safely returns the fallback `0` instead of raising `KeyError`. Hash table lookups run in `O(1)` average time."
+    "explanation": "`.get('z', 0)` safely returns the fallback `0` instead of raising `KeyError`. Hash table lookups run in `O(1)` average time.",
+    "bonusQuestions": [
+      {
+        "id": "06-q2",
+        "question": "Key overwrite puzzle: what does this print?",
+        "snippet": "d = {\"a\": 1, \"b\": 2}\nd[\"a\"] = 9\nprint(len(d), d[\"a\"])",
+        "options": ["3 9", "2 9", "2 1", "KeyError"],
+        "correctIndex": 1,
+        "explanation": "Dictionary keys are unique — assigning to an existing key overwrites its value without increasing `len(d)`."
+      }
+    ]
   },
   "stage3": {
     "patternTag": "HashMap O(1) Lookup",
     "timeComplexity": "O(n) time · O(k) space",
     "prompt": "Write a function `first_unique_char(text)` that returns the **first** character appearing **exactly once** in `text` (case-sensitive), or `None` if all characters repeat or `text` is empty.",
-    "starterCode": "def first_unique_char(text):\n    counts = {}\n    # Pass 1: count each character\n    # Pass 2: return the first character with count == 1\n    return None\n\nprint(first_unique_char(\"leetcode\"))",
+    "starterCode": "def first_unique_char(text):\n    counts = {}\n    # Pass 1: count each character\n    # Pass 2: return the first character with count == 1\n    return None\n\nprint(first_unique_char(\"swiss\"))",
     "visibleTests": [
-      { "kind": "Normal", "label": "`\"leetcode\"` → `\"l\"`, `\"loveleetcode\"` → `\"v\"`" },
+      { "kind": "Normal", "label": "`\"python\"` → `\"p\"`, `\"swiss\"` → `\"w\"`" },
       { "kind": "Boundary", "label": "`\"\"` → `None`, `\"a\"` → `\"a\"`" },
-      { "kind": "Edge", "label": "`\"aabbcc\"` → `None`, `\"Aa\"` → `\"A\"`, `\"swiss\"` → `\"w\"`" }
+      { "kind": "Edge", "label": "`\"aabbcc\"` → `None`, `\"Aa\"` → `\"A\"`, `\"aabbcd\"` → `\"c\"`" }
     ],
     "hints": [
       {
@@ -51,7 +61,16 @@
         "text": "Pass 1 builds `counts` with `counts.get(ch, 0) + 1`. Pass 2 loops `for ch in text:` and immediately returns `ch` when `counts[ch] == 1`."
       }
     ],
-    "tests": "assert 'first_unique_char' in globals() and callable(first_unique_char), 'Define a function named `first_unique_char(text)`.'\nfor _txt, _exp in [('', None), ('a', 'a'), ('aabbcc', None), ('leetcode', 'l'), ('loveleetcode', 'v'), ('swiss', 'w'), ('Aa', 'A'), ('zzxxy', 'y')]:\n    _act = first_unique_char(_txt)\n    assert _act == _exp, f'first_unique_char({_txt!r}) expected {_exp!r} but got {_act!r}.'"
+    "tests": "assert 'first_unique_char' in globals() and callable(first_unique_char), 'Define a function named `first_unique_char(text)`.'\nfor _txt, _exp in [('', None), ('a', 'a'), ('aabbcc', None), ('python', 'p'), ('aabbcd', 'c'), ('swiss', 'w'), ('Aa', 'A'), ('zzxxy', 'y')]:\n    _act = first_unique_char(_txt)\n    assert _act == _exp, f'first_unique_char({_txt!r}) expected {_exp!r} but got {_act!r}.'",
+    "bonusChallenges": [
+      {
+        "id": "06-b1",
+        "title": "Most Frequent Item",
+        "prompt": "Write `most_frequent(items)` that returns the item appearing the most times in `items`, or `None` if the list is empty.",
+        "starterCode": "def most_frequent(items):\n    if not items:\n        return None\n    counts = {}\n    # Count frequencies and return the winner\n    return None\n\nprint(most_frequent([1, 2, 1, 3, 1]))",
+        "tests": "assert 'most_frequent' in globals() and callable(most_frequent), 'Define `most_frequent(items)`.'\nfor _arr, _exp in [([], None), ([7], 7), ([1, 2, 1, 3, 1], 1), (['a', 'b', 'b'], 'b')]:\n    assert most_frequent(_arr) == _exp, f'most_frequent({_arr!r}) expected {_exp!r}, got {most_frequent(_arr)!r}.'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "Dictionaries (hash maps) store key→value pairs with O(1) average lookup/update — ideal for frequency counts.",

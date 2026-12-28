@@ -15,7 +15,7 @@
   },
   "stage1": {
     "heading": "Split logic into clean helper functions",
-    "summary": "Functions keep interview solutions modular and easy to test. `return` sends a value back to the caller and immediately exits the function; without `return`, Python implicitly returns `None`.",
+    "summary": "Functions keep your code modular and easy to test. `return` sends a value back to the caller and immediately exits the function; without `return`, Python implicitly returns `None`.",
     "snippet": "def is_even(num):\n    return num % 2 == 0\n\nresult = is_even(8)\nprint(\"8 is even:\", result)",
     "takeaway": "`print()` only displays text on screen for humans — `return` hands the actual value back so other code can use it."
   },
@@ -29,7 +29,17 @@
       "Prints 11"
     ],
     "correctIndex": 1,
-    "explanation": "Because `double` prints instead of returning a value, `double(5)` evaluates to `None`. Adding `None + 1` raises a `TypeError`."
+    "explanation": "Because `double` prints instead of returning a value, `double(5)` evaluates to `None`. Adding `None + 1` raises a `TypeError`.",
+    "bonusQuestions": [
+      {
+        "id": "05-q2",
+        "question": "Early-return puzzle: what does `first_even([1, 4, 6])` return?",
+        "snippet": "def first_even(nums):\n    for n in nums:\n        if n % 2 == 0:\n            return n\n    return None",
+        "options": ["6", "4", "[4, 6]", "None"],
+        "correctIndex": 1,
+        "explanation": "`return` immediately stops both the loop and the function on the first match (`4`), never checking `6`."
+      }
+    ]
   },
   "stage3": {
     "patternTag": "Modular Helpers",
@@ -51,7 +61,16 @@
         "text": "Normalize case once with `ch.lower()` and test membership in `\"aeiou\"`. Then `count_vowels` becomes a super clean 4-line loop calling `is_vowel(ch)`."
       }
     ],
-    "tests": "assert 'is_vowel' in globals() and callable(is_vowel), 'Define a helper function `is_vowel(ch)`.'\nassert 'count_vowels' in globals() and callable(count_vowels), 'Define a function `count_vowels(text)`.'\nfor _ch, _exp in [('a', True), ('E', True), ('u', True), ('z', False), ('', False), ('ae', False), ('1', False)]:\n    _act = is_vowel(_ch)\n    assert _act is _exp, f'is_vowel({_ch!r}) expected {_exp!r} but got {_act!r}.'\nfor _txt, _exp in [('', 0), ('rhythm', 0), ('TarkLab', 2), ('AEIOUaeiou', 10), ('Python 3.12!', 1)]:\n    _act = count_vowels(_txt)\n    assert _act == _exp, f'count_vowels({_txt!r}) expected {_exp} but got {_act!r}.'"
+    "tests": "assert 'is_vowel' in globals() and callable(is_vowel), 'Define a helper function `is_vowel(ch)`.'\nassert 'count_vowels' in globals() and callable(count_vowels), 'Define a function `count_vowels(text)`.'\nfor _ch, _exp in [('a', True), ('E', True), ('u', True), ('z', False), ('', False), ('ae', False), ('1', False)]:\n    _act = is_vowel(_ch)\n    assert _act is _exp, f'is_vowel({_ch!r}) expected {_exp!r} but got {_act!r}.'\nfor _txt, _exp in [('', 0), ('rhythm', 0), ('TarkLab', 2), ('AEIOUaeiou', 10), ('Python 3.12!', 1)]:\n    _act = count_vowels(_txt)\n    assert _act == _exp, f'count_vowels({_txt!r}) expected {_exp} but got {_act!r}.'",
+    "bonusChallenges": [
+      {
+        "id": "05-b1",
+        "title": "Clamp Value",
+        "prompt": "Write `clamp(value, low, high)` that keeps `value` within `[low, high]` — returning `low` if below `low`, `high` if above `high`, else `value`.",
+        "starterCode": "def clamp(value, low, high):\n    # Clamp value into [low, high]\n    return value\n\nprint(clamp(25, 0, 10))",
+        "tests": "assert 'clamp' in globals() and callable(clamp), 'Define `clamp(value, low, high)`.'\nfor _v, _lo, _hi, _exp in [(5, 1, 10, 5), (-3, 0, 10, 0), (25, 0, 10, 10), (7, 7, 7, 7)]:\n    assert clamp(_v, _lo, _hi) == _exp, f'clamp({_v}, {_lo}, {_hi}) expected {_exp}, got {clamp(_v, _lo, _hi)!r}.'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "Functions isolate reusable logic; `return` passes a value back and exits immediately (otherwise returning `None`).",

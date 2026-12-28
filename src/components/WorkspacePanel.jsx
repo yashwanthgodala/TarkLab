@@ -97,8 +97,21 @@ function buildWhyComplexityLine(metrics) {
   return 'A single loop processes each element once as input grows.';
 }
 
+function buildScaleTipLine(metrics) {
+  if (!metrics) return '';
+  if (metrics.scaleTip) return metrics.scaleTip;
+  if (metrics.estimated === 'O(1)') {
+    return 'Adding a loop over an input list would move this to O(n).';
+  }
+  if (metrics.estimated === 'O(n²)') {
+    return 'Storing seen values in a dict or set avoids the inner loop and drops this to O(n).';
+  }
+  return 'Putting a loop inside a loop would jump this to O(n²).';
+}
+
 export default function WorkspacePanel({
   activeLessonId,
+  activeBonusId,
   code,
   onCodeChange,
   isChallengeStage,
@@ -108,6 +121,7 @@ export default function WorkspacePanel({
   complexityNote,
   benchmarkInput,
   onChallengePass,
+  onBonusPass,
   onOpenTutor,
   onTerminalErrorChange,
 }) {
@@ -118,13 +132,14 @@ export default function WorkspacePanel({
   const { status, output, error, runCode, clearOutput, stopAndReset } =
     usePyodide();
 
-  // Clear stale terminal output, pass banner, and Complexity Card on lesson switch
+  // Clear stale terminal output, errors, pass banner, and Complexity Card on lesson or challenge switch
   useEffect(() => {
     setHasRun(false);
     setCheckResult(null);
     setMetrics(null);
     clearOutput();
-  }, [activeLessonId, clearOutput]);
+    onTerminalErrorChange?.('');
+  }, [activeLessonId, activeBonusId, clearOutput, onTerminalErrorChange]);
 
   // Keep parent informed of the latest terminal error for Tark AI context
   useEffect(() => {
@@ -150,16 +165,32 @@ export default function WorkspacePanel({
     setMetrics(null);
 
     const script = buildGradingScript(code, challengeTests);
-    const benchmark = {
-      userCode: code,
-      optimalComplexity: optimalComplexity || 'O(n)',
-      complexityNote: complexityNote || '',
-      ...(benchmarkInput || {}),
-    };
+    const isBonus = Boolean(activeBonusId);
+    const benchmark = isBonus
+      ? null
+      : {
+          userCode: code,
+          optimalComplexity: optimalComplexity || 'O(n)',
+          complexityNote: complexityNote || '',
+          ...(benchmarkInput || {}),
+        };
     const result = await runCode(script, benchmark);
     if (!result) return;
 
     if (!result.error) {
+      if (isBonus) {
+        const reward = onBonusPass?.(activeBonusId, 20, 'Bonus Puzzle Solved!');
+        const xpSuffix =
+          reward && reward.xpAwarded > 0
+            ? ` (+${reward.xpAwarded} XP)`
+            : ' (Already solved)';
+        setCheckResult({
+          passed: true,
+          message: `Bonus Puzzle passed!${xpSuffix}`,
+        });
+        return;
+      }
+
       const nextMetrics = result.metrics ?? null;
       setMetrics(nextMetrics);
       const isOptimal = nextMetrics ? nextMetrics.isOptimal : true;
@@ -383,12 +414,20 @@ export default function WorkspacePanel({
                 </span>
               </div>
 
-              <p className="mt-1.5 font-sans text-[11px] leading-relaxed text-ink">
-                <span className="font-mono font-semibold text-accent">
-                  Why ~{metrics.estimated}:{' '}
-                </span>
-                {buildWhyComplexityLine(metrics)}
-              </p>
+              <div className="mt-1.5 space-y-1 font-sans text-[11px] leading-relaxed">
+                <p className="text-ink">
+                  <span className="font-mono font-semibold text-accent">
+                    Why ~{metrics.estimated}:{' '}
+                  </span>
+                  {buildWhyComplexityLine(metrics)}
+                </p>
+                <p className="text-ink-muted">
+                  <span className="font-mono font-semibold text-amber-300">
+                    Scale tip:{' '}
+                  </span>
+                  {buildScaleTipLine(metrics)}
+                </p>
+              </div>
 
               {metrics.smallMs !== null && metrics.largeMs !== null && (
                 <div className="mt-2.5 space-y-1.5 font-mono text-[10px]">

@@ -18,7 +18,17 @@
       "10 20"
     ],
     "correctIndex": 1,
-    "explanation": "b stores a reference to 10. When `a = 20` runs, Python rebinds `a` to a new integer object while `b` still points to 10."
+    "explanation": "b stores a reference to 10. When `a = 20` runs, Python rebinds `a` to a new integer object while `b` still points to 10.",
+    "bonusQuestions": [
+      {
+        "id": "01-q2",
+        "question": "Tricky swap trap: what does this print?",
+        "snippet": "x = 1\ny = 2\nx = y\ny = x\nprint(x, y)",
+        "options": ["2 1", "2 2", "1 2", "1 1"],
+        "correctIndex": 1,
+        "explanation": "`x = y` overwrites `x` with `2` before `y = x` runs, so both variables end up holding `2`. Use tuple swap `x, y = y, x` instead!"
+      }
+    ]
   },
   "stage3": {
     "patternTag": "Values & F-Strings",
@@ -40,7 +50,16 @@
         "text": "Python f-strings evaluate expressions inside `{...}` automatically, so `{name}` and `{age}` interpolate even when `age` is an `int`."
       }
     ],
-    "tests": "assert 'name' in globals(), 'Define a variable named `name`.'\nassert isinstance(name, str) and len(name.strip()) > 0, '`name` must be a non-empty string.'\nassert 'age' in globals(), 'Define a variable named `age`.'\nassert isinstance(age, int) and not isinstance(age, bool) and age > 0, '`age` must be a positive whole number (not a bool).'\nassert name.strip() in _tarklab_output, 'Your printed output must include your `name`.'\nassert str(age) in _tarklab_output, 'Your printed output must include your `age`.'\nassert len(_tarklab_output.strip().split()) >= 2, 'Output should be a sentence containing both `name` and `age`.'"
+    "tests": "assert 'name' in globals(), 'Define a variable named `name`.'\nassert isinstance(name, str) and len(name.strip()) > 0, '`name` must be a non-empty string.'\nassert 'age' in globals(), 'Define a variable named `age`.'\nassert isinstance(age, int) and not isinstance(age, bool) and age > 0, '`age` must be a positive whole number (not a bool).'\nassert name.strip() in _tarklab_output, 'Your printed output must include your `name`.'\nassert str(age) in _tarklab_output, 'Your printed output must include your `age`.'\nassert len(_tarklab_output.strip().split()) >= 2, 'Output should be a sentence containing both `name` and `age`.'",
+    "bonusChallenges": [
+      {
+        "id": "01-b1",
+        "title": "Clean Tuple Swap",
+        "prompt": "Write `swap_pair(a, b)` that returns `(b, a)` without losing either value.",
+        "starterCode": "def swap_pair(a, b):\n    # Swap a and b, then return (a, b)\n    return (a, b)\n\nprint(swap_pair(1, 2))",
+        "tests": "assert 'swap_pair' in globals() and callable(swap_pair), 'Define `swap_pair(a, b)`.'\nfor _a, _b in [(1, 2), ('hi', 'bye'), (0, 0), (True, 'x')]:\n    assert swap_pair(_a, _b) == (_b, _a), f'swap_pair({_a!r}, {_b!r}) should return {(_b, _a)!r}.'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "Variables bind a name to a value in memory, and print() writes formatted output to stdout.",

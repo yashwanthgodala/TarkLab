@@ -45,7 +45,7 @@ export const LESSON_MANIFEST = [
     id: '08-nested-loops-complexity',
     order: 8,
     title: 'Nested Loops & Big-O Tradeoffs',
-    teaser: 'Crush O(n²) loops down to O(n) — the #1 LeetCode pattern.',
+    teaser: 'Crush O(n²) loops down to O(n) — the #1 speedup move.',
   },
 ];
 

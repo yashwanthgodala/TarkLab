@@ -61,7 +61,7 @@ export default function Navbar({
             type="button"
             onClick={onOpenRoadmap}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-slate-500 hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            title="View Phase 1–3 Track Roadmap"
+            title="View Levels 1–3 Roadmap"
           >
             <Compass className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
             <span className="hidden sm:inline">Roadmap</span>
@@ -89,8 +89,8 @@ export default function Navbar({
         aria-valuenow={progressPercent}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Track mastery: ${completedCount} of ${totalLessons} lessons completed`}
-        title={`Track mastery: ${completedCount}/${totalLessons} lessons (${progressPercent}%)`}
+        aria-label={`Level 1 progress: ${completedCount} of ${totalLessons} lessons completed`}
+        title={`Level 1 progress: ${completedCount}/${totalLessons} lessons (${progressPercent}%)`}
       >
         <div
           className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-[width] duration-500 ease-out"

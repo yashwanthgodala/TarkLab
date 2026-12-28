@@ -62,26 +62,43 @@ export default function LessonPanel({
   loadError,
   activeStage,
   completedLessons,
+  completedBonuses = [],
+  activeBonusId = null,
   stage3Unlocked,
   hintsUsedForLesson,
   celebrateKey,
   onSelectLesson,
   onSelectStage,
+  onSelectChallenge,
   onPassStage2,
+  onAwardBonus,
   onRevealHint,
   onLoadCode,
   onOpenRoadmap,
 }) {
   const [selectedOption, setSelectedOption] = useState(null);
   const [answerFeedback, setAnswerFeedback] = useState(null);
+  const [bonusQuizState, setBonusQuizState] = useState({});
   const [hintsOpen, setHintsOpen] = useState(false);
 
   // Reset Stage 2 quiz feedback and collapse hints when switching lessons
   useEffect(() => {
     setSelectedOption(null);
     setAnswerFeedback(null);
+    setBonusQuizState({});
     setHintsOpen(false);
   }, [activeLessonId]);
+
+  const handleSelectBonusOption = (q, idx) => {
+    const correct = idx === q.correctIndex;
+    setBonusQuizState((prev) => ({
+      ...prev,
+      [q.id]: { selected: idx, correct },
+    }));
+    if (correct) {
+      onAwardBonus?.(q.id, 20, 'Bonus Logic Puzzle!');
+    }
+  };
 
   const isCompleted = completedLessons.includes(activeLessonId);
   const canOpenStage3 = stage3Unlocked || isCompleted;
@@ -124,6 +141,11 @@ export default function LessonPanel({
 
   const hints = lesson?.stage3?.hints ?? [];
   const visibleTests = lesson?.stage3?.visibleTests ?? [];
+  const bonusQuestions = lesson?.stage2?.bonusQuestions ?? [];
+  const bonusChallenges = lesson?.stage3?.bonusChallenges ?? [];
+  const activeBonus = activeBonusId
+    ? bonusChallenges.find((b) => b.id === activeBonusId) ?? null
+    : null;
 
   return (
     <section
@@ -133,7 +155,7 @@ export default function LessonPanel({
       {/* Lesson Switcher Header with Strict Sequential Locks */}
       <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border-subtle bg-surface-elevated/60 px-3 py-1.5 sm:px-4">
         <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted sm:text-[11px]">
-          Phase 1 · Foundations ({completedLessons.length}/{lessons.length})
+          Level 1 · Core Moves ({completedLessons.length}/{lessons.length})
         </span>
 
         <div
@@ -192,9 +214,9 @@ export default function LessonPanel({
             type="button"
             onClick={onOpenRoadmap}
             className="ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-dashed border-sky-400/35 bg-sky-400/5 px-2 font-mono text-[10px] font-medium text-sky-300 transition-colors hover:border-sky-400/70 hover:bg-sky-400/15"
-            title="View Phase 2 (DSA Patterns) & Phase 3 (Interview Mastery)"
+            title="View Level 2 (Pattern Puzzles) & Level 3 (Boss Battles)"
           >
-            + Phase 2 &amp; 3
+            + Level 2 &amp; 3
           </button>
         </div>
       </div>
@@ -317,7 +339,7 @@ export default function LessonPanel({
                     />
                     <div className="space-y-1">
                       <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                        Watch Out — Common Mistakes
+                        Common Mistakes
                       </p>
                       {lesson.runningNote?.commonTrap && (
                         <p>{renderInlineCode(lesson.runningNote.commonTrap)}</p>
@@ -418,127 +440,274 @@ export default function LessonPanel({
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               )}
+
+              {/* Optional Stage 2 Bonus Puzzles */}
+              {bonusQuestions.map((bq) => {
+                const state = bonusQuizState[bq.id];
+                const solved = completedBonuses.includes(bq.id);
+                return (
+                  <div
+                    key={bq.id}
+                    className="mt-2 space-y-3 rounded-lg border border-dashed border-violet-400/35 bg-violet-500/[0.04] p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-300">
+                        Bonus Puzzle
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-violet-200">
+                        {solved ? (
+                          <>
+                            <CheckCircle2 className="h-2.5 w-2.5 text-emerald-400" />
+                            Solved
+                          </>
+                        ) : (
+                          'Optional · +20 XP'
+                        )}
+                      </span>
+                    </div>
+
+                    <p className="text-xs font-medium text-ink">
+                      {renderInlineCode(bq.question)}
+                    </p>
+
+                    <pre className="overflow-x-auto rounded border border-border-subtle bg-canvas p-2.5 font-mono text-[11px] leading-5 text-ink">
+                      {bq.snippet}
+                    </pre>
+
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {bq.options.map((opt, idx) => {
+                        const chosen = state?.selected === idx;
+                        const isRight = idx === bq.correctIndex;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => handleSelectBonusOption(bq, idx)}
+                            className={`cursor-pointer rounded border px-2.5 py-1.5 text-left font-mono text-[11px] transition-colors ${
+                              chosen && isRight
+                                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                                : chosen && !isRight
+                                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
+                                  : 'border-border-subtle bg-canvas text-ink-muted hover:border-violet-400/50 hover:text-ink'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {state && (
+                      <p
+                        className={`text-[11px] leading-relaxed ${
+                          state.correct ? 'text-emerald-300' : 'text-rose-300'
+                        }`}
+                      >
+                        {state.correct
+                          ? renderInlineCode(bq.explanation)
+                          : 'Close — trace that line again and retry!'}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 
           {/* Stage 3: Code Challenge */}
           {activeStage === 3 && (
             <div className="flex flex-col gap-4">
-              {/* Pattern & Complexity Badges */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {lesson.stage3.patternTag && (
-                  <span className="inline-flex items-center gap-1 rounded border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] font-medium text-accent">
-                    <Tag className="h-2.5 w-2.5" aria-hidden="true" />
-                    {lesson.stage3.patternTag}
-                  </span>
-                )}
-                {lesson.stage3.timeComplexity && (
-                  <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted">
-                    <Gauge className="h-2.5 w-2.5 text-amber-400" aria-hidden="true" />
-                    {lesson.stage3.timeComplexity}
-                  </span>
-                )}
-              </div>
+              {/* Core vs Optional Bonus Puzzle Switcher */}
+              {bonusChallenges.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectChallenge?.(null)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors ${
+                      !activeBonus
+                        ? 'border-sky-400/50 bg-sky-400/15 text-sky-200'
+                        : 'border-border-subtle bg-canvas text-ink-muted hover:border-slate-500 hover:text-ink'
+                    }`}
+                  >
+                    <span>Core Challenge</span>
+                    {isCompleted && (
+                      <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                    )}
+                  </button>
 
-              <p className="text-sm leading-relaxed text-ink">
-                {renderInlineCode(lesson.stage3.prompt)}
-              </p>
-
-              {/* Visible Test Cases */}
-              {visibleTests.length > 0 && (
-                <div className="overflow-hidden rounded-lg border border-border-subtle bg-canvas">
-                  <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
-                    <span>Test Coverage</span>
-                    <span>+ hidden edge assertions</span>
-                  </div>
-                  <ul className="divide-y divide-border-subtle/70">
-                    {visibleTests.map((t) => (
-                      <li
-                        key={t.kind}
-                        className="flex items-start gap-2.5 px-3 py-2 text-xs text-ink-muted"
+                  {bonusChallenges.map((bc) => {
+                    const selected = activeBonusId === bc.id;
+                    const solved = completedBonuses.includes(bc.id);
+                    return (
+                      <button
+                        key={bc.id}
+                        type="button"
+                        onClick={() => onSelectChallenge?.(bc)}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors ${
+                          selected
+                            ? 'border-violet-400/55 bg-violet-500/20 text-violet-100'
+                            : 'border-dashed border-violet-400/35 bg-violet-500/[0.05] text-violet-200 hover:border-violet-400/60'
+                        }`}
                       >
-                        <span className="mt-0.5 w-14 shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-center font-mono text-[10px] font-medium text-ink">
-                          {t.kind}
-                        </span>
-                        <span className="leading-relaxed">
-                          {renderInlineCode(t.label)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                        <span>Bonus: {bc.title}</span>
+                        {solved ? (
+                          <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                        ) : (
+                          <span className="opacity-80">Optional · +20 XP</span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
-              {/* Collapsible Hint Ladder */}
-              {hints.length > 0 && (
-                <div className="overflow-hidden rounded-lg border border-amber-400/20 bg-amber-400/[0.03]">
-                  <button
-                    type="button"
-                    onClick={() => setHintsOpen((prev) => !prev)}
-                    className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/10"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <Lightbulb className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                      Hint Ladder ({hintsUsedForLesson}/{hints.length})
+              {activeBonus ? (
+                <div className="flex flex-col gap-4 rounded-lg border border-dashed border-violet-400/35 bg-violet-500/[0.04] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold text-ink">
+                      {activeBonus.title}
+                    </h2>
+                    <span className="rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-violet-200">
+                      {completedBonuses.includes(activeBonus.id)
+                        ? 'Solved'
+                        : 'Optional · +20 XP'}
                     </span>
-                    <span className="inline-flex items-center gap-2 font-mono text-[10px] text-ink-subtle">
-                      {hintsUsedForLesson === 0 && !isCompleted && (
-                        <span className="text-emerald-300">0 hints = +50 XP</span>
-                      )}
-                      {hintsOpen ? (
-                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                    </span>
-                  </button>
+                  </div>
 
-                  {hintsOpen && (
-                    <div className="flex flex-col gap-2.5 border-t border-amber-400/15 p-3">
-                      {hints.slice(0, hintsUsedForLesson).map((hint) => (
-                        <div
-                          key={hint.label}
-                          className="rounded border border-border-subtle bg-canvas px-3 py-2 text-xs leading-relaxed text-ink-muted"
-                        >
-                          <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-amber-300">
-                            {hint.label}
-                          </p>
-                          <p className="mt-1">{renderInlineCode(hint.text)}</p>
+                  <p className="text-sm leading-relaxed text-ink">
+                    {renderInlineCode(activeBonus.prompt)}
+                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onLoadCode(activeBonus.starterCode)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-[11px] font-medium text-ink-muted transition-colors hover:border-slate-500 hover:text-ink"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Reset Bonus Starter</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Pattern & Complexity Badges */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {lesson.stage3.patternTag && (
+                      <span className="inline-flex items-center gap-1 rounded border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] font-medium text-accent">
+                        <Tag className="h-2.5 w-2.5" aria-hidden="true" />
+                        {lesson.stage3.patternTag}
+                      </span>
+                    )}
+                    {lesson.stage3.timeComplexity && (
+                      <span className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                        <Gauge className="h-2.5 w-2.5 text-amber-400" aria-hidden="true" />
+                        {lesson.stage3.timeComplexity}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-ink">
+                    {renderInlineCode(lesson.stage3.prompt)}
+                  </p>
+
+                  {/* Visible Test Cases */}
+                  {visibleTests.length > 0 && (
+                    <div className="overflow-hidden rounded-lg border border-border-subtle bg-canvas">
+                      <div className="flex items-center justify-between border-b border-border-subtle bg-surface-elevated/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
+                        <span>Test Coverage</span>
+                        <span>+ hidden edge assertions</span>
+                      </div>
+                      <ul className="divide-y divide-border-subtle/70">
+                        {visibleTests.map((t) => (
+                          <li
+                            key={t.kind}
+                            className="flex items-start gap-2.5 px-3 py-2 text-xs text-ink-muted"
+                          >
+                            <span className="mt-0.5 w-14 shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-center font-mono text-[10px] font-medium text-ink">
+                              {t.kind}
+                            </span>
+                            <span className="leading-relaxed">
+                              {renderInlineCode(t.label)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Collapsible Hint Ladder */}
+                  {hints.length > 0 && (
+                    <div className="overflow-hidden rounded-lg border border-amber-400/20 bg-amber-400/[0.03]">
+                      <button
+                        type="button"
+                        onClick={() => setHintsOpen((prev) => !prev)}
+                        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/10"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <Lightbulb className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                          Hint Ladder ({hintsUsedForLesson}/{hints.length})
+                        </span>
+                        <span className="inline-flex items-center gap-2 font-mono text-[10px] text-ink-subtle">
+                          {hintsUsedForLesson === 0 && !isCompleted && (
+                            <span className="text-emerald-300">0 hints = +50 XP</span>
+                          )}
+                          {hintsOpen ? (
+                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+
+                      {hintsOpen && (
+                        <div className="flex flex-col gap-2.5 border-t border-amber-400/15 p-3">
+                          {hints.slice(0, hintsUsedForLesson).map((hint) => (
+                            <div
+                              key={hint.label}
+                              className="rounded border border-border-subtle bg-canvas px-3 py-2 text-xs leading-relaxed text-ink-muted"
+                            >
+                              <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-amber-300">
+                                {hint.label}
+                              </p>
+                              <p className="mt-1">{renderInlineCode(hint.text)}</p>
+                            </div>
+                          ))}
+
+                          {hintsUsedForLesson < hints.length ? (
+                            <button
+                              type="button"
+                              onClick={handleRevealNextHint}
+                              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-200 transition-colors hover:border-amber-400/60 hover:bg-amber-400/20"
+                            >
+                              <Lightbulb className="h-3 w-3" aria-hidden="true" />
+                              <span>
+                                Reveal {hints[hintsUsedForLesson].label}
+                              </span>
+                            </button>
+                          ) : (
+                            <p className="font-mono text-[10px] text-ink-subtle">
+                              All hints revealed — no full solution spoilers!
+                            </p>
+                          )}
                         </div>
-                      ))}
-
-                      {hintsUsedForLesson < hints.length ? (
-                        <button
-                          type="button"
-                          onClick={handleRevealNextHint}
-                          className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded border border-amber-400/35 bg-amber-400/10 px-2.5 py-1 font-mono text-[11px] font-medium text-amber-200 transition-colors hover:border-amber-400/60 hover:bg-amber-400/20"
-                        >
-                          <Lightbulb className="h-3 w-3" aria-hidden="true" />
-                          <span>
-                            Reveal {hints[hintsUsedForLesson].label}
-                          </span>
-                        </button>
-                      ) : (
-                        <p className="font-mono text-[10px] text-ink-subtle">
-                          All hints revealed — no full solution spoilers!
-                        </p>
                       )}
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* Controls */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onLoadCode(lesson.stage3.starterCode)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-[11px] font-medium text-ink-muted transition-colors hover:border-slate-500 hover:text-ink"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  <span>Reset Starter</span>
-                </button>
-              </div>
+                  {/* Controls */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onLoadCode(lesson.stage3.starterCode)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-[11px] font-medium text-ink-muted transition-colors hover:border-slate-500 hover:text-ink"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span>Reset Starter</span>
+                    </button>
+                  </div>
+                </>
+              )}
 
               {/* Zeigarnik Next-Lesson Unlock Card */}
               {isCompleted && nextLesson && (
@@ -567,8 +736,8 @@ export default function LessonPanel({
                 <div className="flex items-center gap-2.5 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-3.5 py-3 text-xs text-emerald-200">
                   <Trophy className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                   <span>
-                    Track complete! You mastered all {lessons.length} core Python
-                    lessons.
+                    Level 1 complete! You mastered all {lessons.length} Core
+                    Moves.
                   </span>
                 </div>
               )}

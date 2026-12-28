@@ -18,7 +18,17 @@
       "2 — O(n²) time · O(1) space"
     ],
     "correctIndex": 0,
-    "explanation": "range(1, 1) is empty so the loop runs 0 times and returns 0. For positive limit n, it makes one pass using only one integer variable: O(n) time, O(1) space."
+    "explanation": "range(1, 1) is empty so the loop runs 0 times and returns 0. For positive limit n, it makes one pass using only one integer variable: O(n) time, O(1) space.",
+    "bonusQuestions": [
+      {
+        "id": "03-q2",
+        "question": "Reverse range puzzle: what does this print?",
+        "snippet": "print(list(range(5, 1, -2)))",
+        "options": ["[5, 3, 1]", "[5, 3]", "[5, 4, 3, 2]", "[]"],
+        "correctIndex": 1,
+        "explanation": "With step `-2`, `range(5, 1, -2)` counts down from `5` and stops BEFORE `1`, producing `[5, 3]`."
+      }
+    ]
   },
   "stage3": {
     "patternTag": "Single Pass O(n)",
@@ -40,7 +50,16 @@
         "text": "Use `range(1, limit + 1)` with `if n % 2 == 0:` — or step directly over evens using `range(2, limit + 1, 2)` for half the iterations!"
       }
     ],
-    "tests": "assert 'sum_evens' in globals() and callable(sum_evens), 'Define a function named `sum_evens(limit)`.'\nfor _limit, _expected in [(-4, 0), (0, 0), (1, 0), (2, 2), (6, 12), (7, 12), (10, 30), (100, 2550)]:\n    _actual = sum_evens(_limit)\n    assert _actual == _expected, f'sum_evens({_limit}) expected {_expected} but got {_actual!r}.'"
+    "tests": "assert 'sum_evens' in globals() and callable(sum_evens), 'Define a function named `sum_evens(limit)`.'\nfor _limit, _expected in [(-4, 0), (0, 0), (1, 0), (2, 2), (6, 12), (7, 12), (10, 30), (100, 2550)]:\n    _actual = sum_evens(_limit)\n    assert _actual == _expected, f'sum_evens({_limit}) expected {_expected} but got {_actual!r}.'",
+    "bonusChallenges": [
+      {
+        "id": "03-b1",
+        "title": "Count Multiples",
+        "prompt": "Write `count_multiples(limit, k)` that returns how many integers from `1` through `limit` (inclusive) are divisible by `k`. Return `0` if `limit < 1` or `k <= 0`.",
+        "starterCode": "def count_multiples(limit, k):\n    if limit < 1 or k <= 0:\n        return 0\n    count = 0\n    # Count numbers divisible by k\n    return count\n\nprint(count_multiples(10, 3))",
+        "tests": "assert 'count_multiples' in globals() and callable(count_multiples), 'Define `count_multiples(limit, k)`.'\nfor _l, _k, _exp in [(10, 3, 3), (12, 4, 3), (0, 5, 0), (10, 0, 0), (-5, 2, 0), (7, 1, 7)]:\n    assert count_multiples(_l, _k) == _exp, f'count_multiples({_l}, {_k}) expected {_exp}, got {count_multiples(_l, _k)!r}.'"
+      }
+    ]
   },
   "runningNote": {
     "definition": "A for loop iterates over each value in a sequence or range, commonly using an O(1) accumulator.",

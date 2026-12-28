@@ -49,11 +49,13 @@ export default function App() {
   const [isTutorOpen, setIsTutorOpen] = useState(false);
   const [hasOpenedRoadmap, setHasOpenedRoadmap] = useState(false);
   const [isRoadmapOpen, setIsRoadmapOpen] = useState(false);
+  const [activeBonus, setActiveBonus] = useState(null);
   const [terminalError, setTerminalError] = useState('');
 
   const {
     completedLessons,
     unlockedStage3,
+    completedBonuses,
     xp,
     streak,
     streakFreezes,
@@ -61,6 +63,7 @@ export default function App() {
     unlockStage3,
     recordHintRevealed,
     completeLesson,
+    awardBonusXp,
   } = useProgress();
 
   // Auto-dismiss CSS-only XP toast after animation finishes
@@ -145,6 +148,8 @@ export default function App() {
 
       setActiveLessonId(lessonId);
       setActiveStage(1);
+      setActiveBonus(null);
+      setTerminalError('');
     },
     [completedLessons]
   );
@@ -160,11 +165,46 @@ export default function App() {
       }
 
       setActiveStage(stage);
+      setActiveBonus(null);
       if (stage === 3 && lesson?.stage3?.starterCode) {
         setCode(lesson.stage3.starterCode);
       }
     },
     [activeLessonId, unlockedStage3, completedLessons, lesson]
+  );
+
+  const handleSelectChallenge = useCallback(
+    (bonus) => {
+      if (!bonus) {
+        setActiveBonus(null);
+        if (lesson?.stage3?.starterCode) {
+          setCode(lesson.stage3.starterCode);
+        }
+        return;
+      }
+      setActiveBonus(bonus);
+      if (bonus.starterCode) {
+        setCode(bonus.starterCode);
+      }
+    },
+    [lesson]
+  );
+
+  const handleAwardBonus = useCallback(
+    (bonusId, amount = 20, label = 'Bonus Puzzle Solved!') => {
+      const reward = awardBonusXp(bonusId, amount);
+      if (reward.xpAwarded > 0) {
+        const pulseId = Date.now();
+        setXpToast({
+          id: pulseId,
+          amount: reward.xpAwarded,
+          label,
+          usedFreeze: false,
+        });
+      }
+      return reward;
+    },
+    [awardBonusXp]
   );
 
   const handleChallengePass = useCallback(
@@ -224,22 +264,29 @@ export default function App() {
           loadError={lessonError}
           activeStage={activeStage}
           completedLessons={completedLessons}
+          completedBonuses={completedBonuses}
+          activeBonusId={activeBonus?.id ?? null}
           stage3Unlocked={unlockedStage3.includes(activeLessonId)}
           hintsUsedForLesson={hintUsage[activeLessonId] ?? 0}
           celebrateKey={celebrateKey}
           onSelectLesson={handleSelectLesson}
           onSelectStage={handleSelectStage}
+          onSelectChallenge={handleSelectChallenge}
           onPassStage2={unlockStage3}
+          onAwardBonus={handleAwardBonus}
           onRevealHint={recordHintRevealed}
           onLoadCode={setCode}
           onOpenRoadmap={handleOpenRoadmap}
         />
         <WorkspacePanel
           activeLessonId={activeLessonId}
+          activeBonusId={activeBonus?.id ?? null}
           code={code}
           onCodeChange={setCode}
           isChallengeStage={activeStage === 3}
-          challengeTests={lesson?.stage3?.tests ?? ''}
+          challengeTests={
+            activeBonus ? activeBonus.tests : lesson?.stage3?.tests ?? ''
+          }
           lessonTitle={lesson?.title ?? ''}
           optimalComplexity={
             lesson?.optimalComplexity ??
@@ -249,6 +296,7 @@ export default function App() {
           complexityNote={lesson?.complexityNote ?? ''}
           benchmarkInput={lesson?.benchmarkInput ?? null}
           onChallengePass={handleChallengePass}
+          onBonusPass={handleAwardBonus}
           onOpenTutor={handleOpenTutor}
           onTerminalErrorChange={setTerminalError}
         />

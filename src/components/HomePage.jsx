@@ -85,16 +85,18 @@ export default function HomePage({
         : 'Start Level 1 Free';
 
   const handleShareClick = async () => {
-    const shareUrl = 'https://tarklab.vercel.app';
-    const shareData = {
-      title: 'TarkLab — Learn Python Through Fun Puzzles',
-      text: 'Learn Python & problem-solving through fun puzzles — no setup required.',
-      url: shareUrl,
-    };
+    const shareUrl = 'https://tarklab.vercel.app/';
+    const shareTitle = 'TarkLab — Learn Python Through Puzzles';
+    const shareText =
+      'Learn Python & problem-solving through fun puzzles — no setup required.';
 
     try {
       if (navigator.share) {
-        await navigator.share(shareData);
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
         onShare?.('Thanks for sharing TarkLab!');
         return;
       }
@@ -103,10 +105,10 @@ export default function HomePage({
     }
 
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      onShare?.('Link copied to clipboard!');
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      onShare?.('Share message & link copied!');
     } catch {
-      onShare?.('Share URL: https://tarklab.vercel.app');
+      onShare?.(`Copy link: ${shareUrl}`);
     }
   };
 

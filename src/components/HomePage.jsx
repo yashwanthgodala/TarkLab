@@ -85,7 +85,7 @@ export default function HomePage({
         : 'Start Level 1 Free';
 
   const handleShareClick = async () => {
-    const shareUrl = 'https://tarklab.vercel.app/';
+    const shareUrl = 'https://tarklab.vercel.app/?v=2';
     const shareTitle = 'TarkLab — Learn Python Through Puzzles';
     const shareText =
       'Learn Python & problem-solving through fun puzzles — no setup required.';

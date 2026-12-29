@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Snowflake, Zap } from 'lucide-react';
+import { CheckCircle2, Snowflake, Zap } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
+import HomePage from './components/HomePage.jsx';
 import LessonPanel from './components/LessonPanel.jsx';
 import WorkspacePanel from './components/WorkspacePanel.jsx';
 import { LESSON_MANIFEST, loadLesson } from './data/lessons/manifest.js';
@@ -43,6 +44,7 @@ function writeStoredObject(key, value) {
 }
 
 export default function App() {
+  const [view, setView] = useState('home');
   const [activeLessonId, setActiveLessonId] = useState(LESSON_MANIFEST[0].id);
   const [activeStage, setActiveStage] = useState(1);
   const [lesson, setLesson] = useState(null);
@@ -50,7 +52,7 @@ export default function App() {
   const [lessonError, setLessonError] = useState(null);
   const [code, setCode] = useState('print("Welcome to TarkLab!")');
   const [celebrateKey, setCelebrateKey] = useState(0);
-  const [xpToast, setXpToast] = useState(null);
+  const [toast, setToast] = useState(null);
 
   const [solutions, setSolutions] = useState(() =>
     readStoredObject(SOLUTIONS_STORAGE_KEY)
@@ -86,15 +88,20 @@ export default function App() {
     awardBonusXp,
   } = useProgress();
 
-  // Auto-dismiss CSS-only XP toast after animation finishes
-  useEffect(() => {
-    if (!xpToast) return;
-    const timer = setTimeout(() => setXpToast(null), 3300);
-    return () => clearTimeout(timer);
-  }, [xpToast]);
+  const nextUncompletedLesson =
+    LESSON_MANIFEST.find((item) => !completedLessons.includes(item.id)) ?? null;
 
-  // Dynamically load ONLY the active lesson JSON chunk
+  // Auto-dismiss CSS-only toast after animation finishes
   useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3300);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Dynamically load ONLY the active lesson JSON chunk when workspace opens
+  useEffect(() => {
+    if (view !== 'workspace') return;
+
     let cancelled = false;
     setIsLoadingLesson(true);
     setLessonError(null);
@@ -115,7 +122,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeLessonId]);
+  }, [view, activeLessonId]);
 
   const logStruggle = useCallback((lessonId, payload) => {
     if (!lessonId || !payload) return;
@@ -142,6 +149,36 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const triggerToast = useCallback(
+    ({ amount = 0, label = '', usedFreeze = false, isInfo = false }) => {
+      const pulseId = Date.now();
+      if (!isInfo) setCelebrateKey(pulseId);
+      setToast({ id: pulseId, amount, label, usedFreeze, isInfo });
+    },
+    []
+  );
+
+  const handleGoHome = useCallback(() => {
+    setView('home');
+  }, []);
+
+  const handleStartFromHome = useCallback(() => {
+    const targetLesson = nextUncompletedLesson ?? LESSON_MANIFEST[0];
+    setActiveLessonId(targetLesson.id);
+    setActiveStage(1);
+    setActiveChallengeMode('q1');
+    setActiveBonus(null);
+    setTerminalError('');
+    setView('workspace');
+  }, [nextUncompletedLesson]);
+
+  const handleShareToast = useCallback(
+    (message) => {
+      triggerToast({ label: message, isInfo: true });
+    },
+    [triggerToast]
+  );
 
   const handleOpenNotes = useCallback(() => {
     setIsTutorOpen(false);
@@ -197,6 +234,7 @@ export default function App() {
       setActiveChallengeMode('q1');
       setActiveBonus(null);
       setTerminalError('');
+      setView('workspace');
     },
     [completedLessons]
   );
@@ -255,12 +293,6 @@ export default function App() {
     [activeLessonId, logStruggle]
   );
 
-  const triggerToast = useCallback((amount, label, usedFreeze = false) => {
-    const pulseId = Date.now();
-    setCelebrateKey(pulseId);
-    setXpToast({ id: pulseId, amount, label, usedFreeze });
-  }, []);
-
   const handleQ1Pass = useCallback(
     (passingCode, options) => {
       if (typeof passingCode === 'string') {
@@ -286,9 +318,16 @@ export default function App() {
 
       const reward = completeLesson(activeLessonId, options);
       if (reward.xpAwarded > 0) {
-        triggerToast(reward.xpAwarded, reward.rewardLabel, reward.streakUsedFreeze);
+        triggerToast({
+          amount: reward.xpAwarded,
+          label: reward.rewardLabel,
+          usedFreeze: reward.streakUsedFreeze,
+        });
       } else if (reward.streakUsedFreeze) {
-        triggerToast(0, 'Streak Freeze saved your streak!', true);
+        triggerToast({
+          label: 'Streak Freeze saved your streak!',
+          usedFreeze: true,
+        });
       }
       return reward;
     },
@@ -316,7 +355,11 @@ export default function App() {
 
     const reward = completeLesson(activeLessonId, { isOptimal: true });
     if (reward.xpAwarded > 0) {
-      triggerToast(reward.xpAwarded, reward.rewardLabel, reward.streakUsedFreeze);
+      triggerToast({
+        amount: reward.xpAwarded,
+        label: reward.rewardLabel,
+        usedFreeze: reward.streakUsedFreeze,
+      });
     }
     return {
       lessonJustCompleted: !alreadyDone,
@@ -336,7 +379,7 @@ export default function App() {
     (bonusId, amount = 20, label = 'Bonus Puzzle Solved!') => {
       const reward = awardBonusXp(bonusId, amount);
       if (reward.xpAwarded > 0) {
-        triggerToast(reward.xpAwarded, label, false);
+        triggerToast({ amount: reward.xpAwarded, label });
       }
       return reward;
     },
@@ -367,60 +410,74 @@ export default function App() {
         streakFreezes={streakFreezes}
         completedCount={completedLessons.length}
         totalLessons={LESSON_MANIFEST.length}
+        onGoHome={handleGoHome}
         onOpenNotes={handleOpenNotes}
         onOpenRoadmap={handleOpenRoadmap}
       />
 
-      <main className="flex flex-1 flex-col md:min-h-0 md:flex-row">
-        <LessonPanel
-          lessons={LESSON_MANIFEST}
-          activeLessonId={activeLessonId}
-          lesson={lesson}
-          isLoading={isLoadingLesson}
-          loadError={lessonError}
-          activeStage={activeStage}
-          completedLessons={completedLessons}
-          completedBonuses={completedBonuses}
-          passedQuestionsForLesson={passedQuestions[activeLessonId] ?? []}
-          activeChallengeMode={activeChallengeMode}
-          activeBonusId={activeBonus?.id ?? null}
-          stage3Unlocked={unlockedStage3.includes(activeLessonId)}
-          hintsUsedForLesson={hintUsage[activeLessonId] ?? 0}
-          celebrateKey={celebrateKey}
-          onSelectLesson={handleSelectLesson}
-          onSelectStage={handleSelectStage}
-          onSelectChallenge={handleSelectChallenge}
-          onPassStage2={unlockStage3}
-          onAwardBonus={handleAwardBonus}
-          onLogStruggle={logStruggle}
-          onRevealHint={handleRevealHint}
-          onLoadCode={setCode}
+      {view === 'home' ? (
+        <HomePage
+          completedCount={completedLessons.length}
+          totalLessons={LESSON_MANIFEST.length}
+          nextLesson={nextUncompletedLesson}
+          xp={xp}
+          streak={streak}
+          onStart={handleStartFromHome}
           onOpenRoadmap={handleOpenRoadmap}
+          onShare={handleShareToast}
         />
-        <WorkspacePanel
-          activeLessonId={activeLessonId}
-          activeChallengeMode={activeChallengeMode}
-          activeBonusId={activeBonus?.id ?? null}
-          code={code}
-          onCodeChange={setCode}
-          isChallengeStage={activeStage === 3}
-          challengeTests={activeChallengeTests}
-          lessonTitle={lesson?.title ?? ''}
-          optimalComplexity={
-            lesson?.optimalComplexity ??
-            lesson?.stage3?.timeComplexity?.split(' ')[0] ??
-            'O(n)'
-          }
-          complexityNote={lesson?.complexityNote ?? ''}
-          benchmarkInput={lesson?.benchmarkInput ?? null}
-          onChallengePass={handleQ1Pass}
-          onQ2Pass={handleQ2Pass}
-          onBonusPass={handleAwardBonus}
-          onCheckFail={handleCheckFail}
-          onOpenTutor={handleOpenTutor}
-          onTerminalErrorChange={setTerminalError}
-        />
-      </main>
+      ) : (
+        <main className="flex flex-1 flex-col md:min-h-0 md:flex-row">
+          <LessonPanel
+            lessons={LESSON_MANIFEST}
+            activeLessonId={activeLessonId}
+            lesson={lesson}
+            isLoading={isLoadingLesson}
+            loadError={lessonError}
+            activeStage={activeStage}
+            completedLessons={completedLessons}
+            completedBonuses={completedBonuses}
+            passedQuestionsForLesson={passedQuestions[activeLessonId] ?? []}
+            activeChallengeMode={activeChallengeMode}
+            activeBonusId={activeBonus?.id ?? null}
+            stage3Unlocked={unlockedStage3.includes(activeLessonId)}
+            hintsUsedForLesson={hintUsage[activeLessonId] ?? 0}
+            celebrateKey={celebrateKey}
+            onSelectLesson={handleSelectLesson}
+            onSelectStage={handleSelectStage}
+            onSelectChallenge={handleSelectChallenge}
+            onPassStage2={unlockStage3}
+            onAwardBonus={handleAwardBonus}
+            onLogStruggle={logStruggle}
+            onRevealHint={handleRevealHint}
+            onLoadCode={setCode}
+            onOpenRoadmap={handleOpenRoadmap}
+          />
+          <WorkspacePanel
+            activeLessonId={activeLessonId}
+            activeChallengeMode={activeChallengeMode}
+            activeBonusId={activeBonus?.id ?? null}
+            code={code}
+            onCodeChange={setCode}
+            isChallengeStage={activeStage === 3}
+            challengeTests={activeChallengeTests}
+            lessonTitle={lesson?.title ?? ''}
+            optimalComplexity={
+              lesson?.optimalComplexity ??
+              lesson?.stage3?.timeComplexity?.split(' ')[0] ??
+              'O(n)'
+            }
+            complexityNote={lesson?.complexityNote ?? ''}
+            benchmarkInput={lesson?.benchmarkInput ?? null}
+            onChallengePass={handleQ1Pass}
+            onQ2Pass={handleQ2Pass}
+            onBonusPass={handleAwardBonus}
+            onCheckFail={handleCheckFail}
+            onOpenTutor={handleOpenTutor}
+            onTerminalErrorChange={setTerminalError}
+          />
+        </main>
+      )}
 
       {hasOpenedRoadmap && (
         <Suspense fallback={null}>
@@ -461,23 +518,29 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* CSS-only Variable-Reward XP Toast */}
-      {xpToast && (
+      {/* CSS-only Toast (XP, Streak Freeze, Share) */}
+      {toast && (
         <div
-          key={xpToast.id}
+          key={toast.id}
           role="status"
           aria-live="polite"
-          className="animate-xp-toast pointer-events-none fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-lg border border-emerald-400/45 bg-surface-elevated px-3.5 py-2.5 text-xs font-medium text-emerald-200 shadow-lg shadow-black/40"
+          className={`animate-xp-toast pointer-events-none fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-lg border bg-surface-elevated px-3.5 py-2.5 text-xs font-medium shadow-lg shadow-black/40 ${
+            toast.isInfo
+              ? 'border-sky-400/45 text-sky-200'
+              : 'border-emerald-400/45 text-emerald-200'
+          }`}
         >
-          {xpToast.usedFreeze && xpToast.amount === 0 ? (
+          {toast.isInfo ? (
+            <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+          ) : toast.usedFreeze && toast.amount === 0 ? (
             <Snowflake className="h-4 w-4 text-sky-300" aria-hidden="true" />
           ) : (
             <Zap className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           )}
           <span>
-            {xpToast.amount > 0 ? `+${xpToast.amount} XP — ` : ''}
-            {xpToast.label}
-            {xpToast.usedFreeze && xpToast.amount > 0
+            {toast.amount > 0 ? `+${toast.amount} XP — ` : ''}
+            {toast.label}
+            {toast.usedFreeze && toast.amount > 0
               ? ' · Streak Freeze saved your streak!'
               : ''}
           </span>

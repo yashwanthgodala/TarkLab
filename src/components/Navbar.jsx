@@ -6,6 +6,7 @@ export default function Navbar({
   streakFreezes = 1,
   completedCount = 0,
   totalLessons = 3,
+  onGoHome,
   onOpenNotes,
   onOpenRoadmap,
 }) {
@@ -13,11 +14,17 @@ export default function Navbar({
     totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
   return (
-    <header className="sticky top-0 z-10 shrink-0 border-b border-border-subtle bg-surface-elevated">
-      <div className="flex h-12 items-center justify-between gap-2 px-4">
-        <div className="flex items-center gap-2.5">
+    <header className="sticky top-0 z-10 shrink-0 border-b border-border-subtle bg-surface-elevated/95 backdrop-blur-sm">
+      <div className="flex h-12 items-center justify-between gap-2 px-3 sm:px-4">
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="group flex cursor-pointer items-center gap-2.5 rounded-md py-1 pr-2 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          title="Back to TarkLab Home"
+          aria-label="Go to TarkLab homepage"
+        >
           <div
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-sky-400/30 bg-sky-400/10 text-accent"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-sky-400/35 bg-sky-400/10 text-accent transition-colors group-hover:border-sky-400/65"
             aria-hidden="true"
           >
             <Terminal className="h-4 w-4" />
@@ -25,7 +32,7 @@ export default function Navbar({
           <span className="text-sm font-semibold tracking-tight text-ink">
             TarkLab
           </span>
-        </div>
+        </button>
 
         <div className="flex items-center gap-2">
           <div
@@ -38,11 +45,21 @@ export default function Navbar({
           </div>
 
           <div
-            className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+              streak > 0
+                ? 'border-amber-400/35 bg-amber-400/10 text-amber-200'
+                : 'border-border-subtle bg-surface text-ink-muted'
+            }`}
             title={`Daily streak (${streakFreezes} Streak Freeze available)`}
           >
             <Flame className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-            <span className="font-mono tabular-nums text-ink">{streak}</span>
+            <span
+              className={`font-mono tabular-nums ${
+                streak > 0 ? 'text-amber-100' : 'text-ink'
+              }`}
+            >
+              {streak}
+            </span>
             <span className="hidden sm:inline">
               {streak === 1 ? 'day' : 'day streak'}
             </span>

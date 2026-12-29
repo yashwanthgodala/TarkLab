@@ -196,11 +196,11 @@ export default function LessonPanel({
                 }
                 className={`inline-flex h-6 shrink-0 items-center gap-1 rounded border px-1.5 font-mono text-[11px] font-medium transition-colors ${
                   active
-                    ? 'cursor-pointer border-sky-400/50 bg-sky-400/15 text-sky-200'
+                    ? 'cursor-pointer border-sky-400/70 bg-sky-400/20 text-sky-100 shadow-sm shadow-sky-500/15'
                     : done
-                      ? 'cursor-pointer border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400/60'
+                      ? 'cursor-pointer border-emerald-500/45 bg-emerald-500/15 text-emerald-200 hover:border-emerald-400/75'
                       : !isUnlocked
-                        ? 'cursor-not-allowed border-border-subtle/70 bg-canvas/50 text-ink-subtle/60'
+                        ? 'cursor-not-allowed border-dashed border-border-subtle/70 bg-canvas/40 text-ink-subtle/55'
                         : 'cursor-pointer border-border-subtle bg-canvas text-ink-muted hover:border-slate-500 hover:text-ink'
                 }`}
               >

@@ -4,13 +4,13 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-  --color-canvas: #0d1117;
-  --color-surface: #131820;
-  --color-surface-elevated: #171d27;
-  --color-border-subtle: #242c38;
-  --color-ink: #e6edf3;
-  --color-ink-muted: #9aa6b8;
-  --color-ink-subtle: #6e7b8f;
+  --color-canvas: #0b0f14;
+  --color-surface: #111720;
+  --color-surface-elevated: #161e2a;
+  --color-border-subtle: #232d3d;
+  --color-ink: #e8eef5;
+  --color-ink-muted: #9aa8bc;
+  --color-ink-subtle: #6b7a90;
   --color-accent: #38bdf8;
 }
 

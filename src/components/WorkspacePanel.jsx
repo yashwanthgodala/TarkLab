@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileCode2,
   Gauge,
+  Laptop,
   Loader2,
   Play,
   Sparkles,
@@ -342,6 +343,18 @@ export default function WorkspacePanel({
           className="min-h-0 flex-1 overflow-hidden bg-canvas"
           onKeyDownCapture={handleEditorKeyDownCapture}
         >
+          {isChallengeStage && (
+            <div className="flex items-start gap-2 border-b border-sky-400/20 bg-sky-400/[0.06] px-3 py-2 text-[11px] leading-relaxed text-sky-200 md:hidden">
+              <Laptop
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
+                aria-hidden="true"
+              />
+              <span>
+                Tip: Coding is best on a laptop/desktop. You can review Learn,
+                Logic &amp; Notes right here.
+              </span>
+            </div>
+          )}
           <Suspense fallback={<EditorSkeleton />}>
             <CodeEditor value={code} onChange={onCodeChange} />
           </Suspense>

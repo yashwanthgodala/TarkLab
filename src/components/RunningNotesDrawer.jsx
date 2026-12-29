@@ -57,7 +57,32 @@ function buildMarkdownExport(
   return lines.join('\n').trimEnd() + '\n';
 }
 
-function CopyButton({ text, label = 'Copy' }) {
+function renderInlineCode(text) {
+  if (!text) return null;
+  const parts = String(text).split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code
+          key={idx}
+          className="whitespace-nowrap rounded border border-amber-400/25 bg-surface px-1 py-0.5 font-mono text-[11px] text-amber-100"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={idx} className="font-semibold text-amber-100">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+function CopyButton({ text, label = 'Copy', tooltip = 'Copy to clipboard' }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -75,7 +100,7 @@ function CopyButton({ text, label = 'Copy' }) {
       type="button"
       onClick={handleCopy}
       className="inline-flex cursor-pointer items-center gap-1 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-slate-500 hover:text-ink"
-      title={`Copy ${label.toLowerCase()}`}
+      title={tooltip}
     >
       {copied ? (
         <>
@@ -208,12 +233,13 @@ export default function RunningNotesDrawer({
 
   return (
     <div
-      className={`fixed inset-0 z-40 transition-opacity duration-200 ${
+      className={`fixed inset-0 z-40 transition-all duration-200 ${
         isOpen
-          ? 'pointer-events-auto opacity-100'
-          : 'pointer-events-none opacity-0'
+          ? 'visible pointer-events-auto opacity-100'
+          : 'invisible pointer-events-none opacity-0'
       }`}
       aria-hidden={!isOpen}
+      inert={!isOpen}
     >
       {/* Dimmed Backdrop */}
       <div
@@ -260,6 +286,8 @@ export default function RunningNotesDrawer({
               aria-hidden="true"
             />
             <input
+              id="running-notes-search"
+              name="runningNotesSearch"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -361,7 +389,7 @@ export default function RunningNotesDrawer({
                         />
                         <p className="leading-relaxed">
                           <span className="font-semibold">Trap: </span>
-                          {note.commonTrap}
+                          {renderInlineCode(note.commonTrap)}
                         </p>
                       </div>
 

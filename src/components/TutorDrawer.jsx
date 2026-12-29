@@ -22,7 +22,7 @@ function renderInlineCode(text) {
       return (
         <code
           key={idx}
-          className="rounded border border-border-subtle bg-surface-elevated px-1 py-0.5 font-mono text-[11px] text-accent"
+          className="whitespace-nowrap rounded border border-border-subtle bg-surface-elevated px-1 py-0.5 font-mono text-[11px] text-accent"
         >
           {part.slice(1, -1)}
         </code>
@@ -130,12 +130,13 @@ export default function TutorDrawer({
 
   return (
     <div
-      className={`fixed inset-0 z-40 transition-opacity duration-200 ${
+      className={`fixed inset-0 z-40 transition-all duration-200 ${
         isOpen
-          ? 'pointer-events-auto opacity-100'
-          : 'pointer-events-none opacity-0'
+          ? 'visible pointer-events-auto opacity-100'
+          : 'invisible pointer-events-none opacity-0'
       }`}
       aria-hidden={!isOpen}
+      inert={!isOpen}
     >
       {/* Dimmed Backdrop */}
       <div
@@ -303,6 +304,8 @@ export default function TutorDrawer({
 
           <div className="flex items-center gap-2">
             <input
+              id="tark-ai-question"
+              name="tarkAiQuestion"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}

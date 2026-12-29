@@ -160,7 +160,7 @@ export default function WorkspacePanel({
 
   const statusInfo = STATUS_META[status] ?? STATUS_META.loading;
   const canRun = status === 'ready' || status === 'error';
-  const canStop = status === 'running' || status === 'error';
+  const canStop = status === 'running';
 
   const handleRun = () => {
     if (!canRun) return;
@@ -193,7 +193,12 @@ export default function WorkspacePanel({
 
     if (!result.error) {
       if (isBonus) {
-        const reward = onBonusPass?.(activeBonusId, 20, 'Bonus Puzzle Solved!');
+        const reward = onBonusPass?.(
+          activeBonusId,
+          20,
+          'Bonus Puzzle Solved!',
+          code
+        );
         const xpSuffix =
           reward && reward.xpAwarded > 0
             ? ` (+${reward.xpAwarded} XP)`
@@ -276,10 +281,10 @@ export default function WorkspacePanel({
   return (
     <section
       aria-label="Coding Workspace"
-      className="flex flex-1 flex-col bg-canvas md:h-full md:min-w-0"
+      className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-hidden bg-canvas md:h-full"
     >
       {/* Code Editor — Top 65% */}
-      <div className="flex min-h-[280px] flex-col border-b border-border-subtle md:min-h-0 md:basis-[65%]">
+      <div className="flex min-h-[280px] min-w-0 flex-col border-b border-border-subtle md:min-h-0 md:basis-[65%]">
         <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated/60 px-3 py-1">
           <div className="flex h-full items-center gap-2 border-b-2 border-accent px-1.5 font-mono text-xs text-ink">
             <FileCode2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
@@ -340,7 +345,7 @@ export default function WorkspacePanel({
         </div>
 
         <div
-          className="min-h-0 flex-1 overflow-hidden bg-canvas"
+          className="min-h-0 min-w-0 flex-1 overflow-hidden bg-canvas"
           onKeyDownCapture={handleEditorKeyDownCapture}
         >
           {isChallengeStage && (

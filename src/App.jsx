@@ -252,11 +252,16 @@ export default function App() {
       setActiveStage(stage);
       setActiveChallengeMode('q1');
       setActiveBonus(null);
-      if (stage === 3 && lesson?.stage3?.starterCode) {
-        setCode(lesson.stage3.starterCode);
+      if (stage === 3) {
+        const savedQ1 = solutions[activeLessonId];
+        if (savedQ1) {
+          setCode(savedQ1);
+        } else if (lesson?.stage3?.starterCode) {
+          setCode(lesson.stage3.starterCode);
+        }
       }
     },
-    [activeLessonId, unlockedStage3, completedLessons, lesson]
+    [activeLessonId, unlockedStage3, completedLessons, lesson, solutions]
   );
 
   const handleSelectChallenge = useCallback(
@@ -264,18 +269,31 @@ export default function App() {
       setActiveChallengeMode(mode);
       if (mode === 'bonus' && bonus) {
         setActiveBonus(bonus);
-        if (bonus.starterCode) setCode(bonus.starterCode);
+        const savedBonus = solutions[`${activeLessonId}:bonus:${bonus.id}`];
+        if (savedBonus) {
+          setCode(savedBonus);
+        } else if (bonus.starterCode) {
+          setCode(bonus.starterCode);
+        }
       } else if (mode === 'q2' && lesson?.stage3?.q2Challenge) {
         setActiveBonus(null);
-        setCode(lesson.stage3.q2Challenge.starterCode);
+        const savedQ2 = solutions[`${activeLessonId}:q2`];
+        if (savedQ2) {
+          setCode(savedQ2);
+        } else {
+          setCode(lesson.stage3.q2Challenge.starterCode);
+        }
       } else {
         setActiveBonus(null);
-        if (lesson?.stage3?.starterCode) {
+        const savedQ1 = solutions[activeLessonId];
+        if (savedQ1) {
+          setCode(savedQ1);
+        } else if (lesson?.stage3?.starterCode) {
           setCode(lesson.stage3.starterCode);
         }
       }
     },
-    [lesson]
+    [activeLessonId, lesson, solutions]
   );
 
   const handleRevealHint = useCallback(
@@ -342,48 +360,70 @@ export default function App() {
     ]
   );
 
-  const handleQ2Pass = useCallback(() => {
-    markQuestionPassed(activeLessonId, 'q2');
+  const handleQ2Pass = useCallback(
+    (passingCode) => {
+      if (typeof passingCode === 'string') {
+        setSolutions((prev) => {
+          const next = { ...prev, [`${activeLessonId}:q2`]: passingCode };
+          writeStoredObject(SOLUTIONS_STORAGE_KEY, next);
+          return next;
+        });
+      }
 
-    const alreadyDone = completedLessons.includes(activeLessonId);
-    const q1AlreadyPassed =
-      alreadyDone || (passedQuestions[activeLessonId] ?? []).includes('q1');
+      markQuestionPassed(activeLessonId, 'q2');
 
-    if (!q1AlreadyPassed) {
-      return { lessonJustCompleted: false, xpAwarded: 0 };
-    }
+      const alreadyDone = completedLessons.includes(activeLessonId);
+      const q1AlreadyPassed =
+        alreadyDone || (passedQuestions[activeLessonId] ?? []).includes('q1');
 
-    const reward = completeLesson(activeLessonId, { isOptimal: true });
-    if (reward.xpAwarded > 0) {
-      triggerToast({
-        amount: reward.xpAwarded,
-        label: reward.rewardLabel,
-        usedFreeze: reward.streakUsedFreeze,
-      });
-    }
-    return {
-      lessonJustCompleted: !alreadyDone,
-      xpAwarded: reward.xpAwarded,
-      rewardLabel: reward.rewardLabel,
-    };
-  }, [
-    activeLessonId,
-    completedLessons,
-    passedQuestions,
-    markQuestionPassed,
-    completeLesson,
-    triggerToast,
-  ]);
+      if (!q1AlreadyPassed) {
+        return { lessonJustCompleted: false, xpAwarded: 0 };
+      }
+
+      const reward = completeLesson(activeLessonId, { isOptimal: true });
+      if (reward.xpAwarded > 0) {
+        triggerToast({
+          amount: reward.xpAwarded,
+          label: reward.rewardLabel,
+          usedFreeze: reward.streakUsedFreeze,
+        });
+      }
+      return {
+        lessonJustCompleted: !alreadyDone,
+        xpAwarded: reward.xpAwarded,
+        rewardLabel: reward.rewardLabel,
+      };
+    },
+    [
+      activeLessonId,
+      completedLessons,
+      passedQuestions,
+      markQuestionPassed,
+      completeLesson,
+      triggerToast,
+    ]
+  );
 
   const handleAwardBonus = useCallback(
-    (bonusId, amount = 20, label = 'Bonus Puzzle Solved!') => {
+    (bonusId, amount = 20, label = 'Bonus Puzzle Solved!', passingCode) => {
+      if (typeof passingCode === 'string') {
+        setSolutions((prev) => {
+          const next = {
+            ...prev,
+            [`${activeLessonId}:bonus:${bonusId}`]: passingCode,
+          };
+          writeStoredObject(SOLUTIONS_STORAGE_KEY, next);
+          return next;
+        });
+      }
+
       const reward = awardBonusXp(bonusId, amount);
       if (reward.xpAwarded > 0) {
         triggerToast({ amount: reward.xpAwarded, label });
       }
       return reward;
     },
-    [awardBonusXp, triggerToast]
+    [activeLessonId, awardBonusXp, triggerToast]
   );
 
   const activeChallengeTests =
@@ -403,7 +443,7 @@ export default function App() {
           : lesson?.stage3?.prompt ?? '';
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink md:h-screen md:overflow-hidden">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-canvas text-ink md:h-screen md:overflow-hidden">
       <Navbar
         xp={xp}
         streak={streak}

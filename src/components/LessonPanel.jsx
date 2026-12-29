@@ -26,7 +26,7 @@ function renderInlineCode(text) {
       return (
         <code
           key={idx}
-          className="rounded border border-border-subtle bg-surface-elevated px-1 py-0.5 font-mono text-[12px] text-accent"
+          className="whitespace-nowrap rounded border border-border-subtle bg-surface-elevated px-1 py-0.5 font-mono text-[12px] text-accent"
         >
           {part.slice(1, -1)}
         </code>

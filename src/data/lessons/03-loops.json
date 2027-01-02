@@ -2,6 +2,13 @@
   "id": "03-loops",
   "order": 3,
   "title": "For Loops",
+  "mission": {
+    "title": "Day 3 · Batch Process {{metric}}",
+    "goal": "{{name}}, tally incoming {{metric}} in a single clean pass.",
+    "passLine": "Daily tally complete! Your {{workspace}} processed every item cleanly.",
+    "failLine": "Off-by-one bug hit the queue — check range() bounds, {{name}}.",
+    "turboLine": "Single-pass turbo! O(n) time and O(1) extra space."
+  },
   "stage1": {
     "heading": "Process sequences in a single pass",
     "summary": "A `for` loop steps through each item once. Paired with an accumulator (`total = 0`) and `range(start, stop)`, you can solve classic array/math problems in O(n) time and O(1) extra space.",

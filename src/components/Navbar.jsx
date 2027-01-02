@@ -1,4 +1,5 @@
 import { Compass, Flame, NotebookPen, Snowflake, Terminal, Zap } from 'lucide-react';
+import FounderAvatar from './FounderAvatar.jsx';
 
 export default function Navbar({
   xp = 0,
@@ -6,9 +7,11 @@ export default function Navbar({
   streakFreezes = 1,
   completedCount = 0,
   totalLessons = 3,
+  founder,
   onGoHome,
   onOpenNotes,
   onOpenRoadmap,
+  onOpenFounderSetup,
 }) {
   const progressPercent =
     totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
@@ -95,6 +98,16 @@ export default function Navbar({
             <span className="rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] leading-none text-ink-muted tabular-nums">
               {completedCount}/{totalLessons}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenFounderSetup}
+            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-border-subtle bg-canvas transition-colors hover:border-sky-400/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            title={`Customize Founder (${founder?.name || 'Founder'})`}
+            aria-label="Open Founder Profile Setup"
+          >
+            <FounderAvatar founder={founder} compact className="h-full w-full" />
           </button>
         </div>
       </div>

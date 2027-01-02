@@ -12,12 +12,19 @@ import {
   classifyStage2Concept,
   sanitizeStoredStruggles,
 } from './utils/struggleClassifier.js';
+import {
+  loadFounderProfile,
+  saveFounderProfile,
+} from './utils/founderProfile.js';
 
 const RunningNotesDrawer = lazy(() =>
   import('./components/RunningNotesDrawer.jsx')
 );
 const TutorDrawer = lazy(() => import('./components/TutorDrawer.jsx'));
 const RoadmapModal = lazy(() => import('./components/RoadmapModal.jsx'));
+const FounderSetupModal = lazy(() =>
+  import('./components/FounderSetupModal.jsx')
+);
 
 const SOLUTIONS_STORAGE_KEY = 'tarklab_solutions';
 const STRUGGLES_STORAGE_KEY = 'tarklab_struggles';
@@ -67,6 +74,9 @@ export default function App() {
   const [isTutorOpen, setIsTutorOpen] = useState(false);
   const [hasOpenedRoadmap, setHasOpenedRoadmap] = useState(false);
   const [isRoadmapOpen, setIsRoadmapOpen] = useState(false);
+  const [founder, setFounder] = useState(loadFounderProfile);
+  const [hasOpenedFounder, setHasOpenedFounder] = useState(false);
+  const [isFounderOpen, setIsFounderOpen] = useState(false);
 
   const [activeChallengeMode, setActiveChallengeMode] = useState('q1');
   const [activeBonus, setActiveBonus] = useState(null);
@@ -218,6 +228,27 @@ export default function App() {
   const handleCloseRoadmap = useCallback(() => {
     setIsRoadmapOpen(false);
   }, []);
+
+  const handleOpenFounderSetup = useCallback(() => {
+    setIsNotesOpen(false);
+    setIsTutorOpen(false);
+    setIsRoadmapOpen(false);
+    setHasOpenedFounder(true);
+    setIsFounderOpen(true);
+  }, []);
+
+  const handleCloseFounderSetup = useCallback(() => {
+    setIsFounderOpen(false);
+  }, []);
+
+  const handleSaveFounder = useCallback(
+    (nextFounder) => {
+      setFounder(nextFounder);
+      saveFounderProfile(nextFounder);
+      triggerToast({ label: `Saved ${nextFounder.name}'s setup`, isInfo: true });
+    },
+    [triggerToast]
+  );
 
   const handleSelectLesson = useCallback(
     (lessonId) => {
@@ -450,9 +481,11 @@ export default function App() {
         streakFreezes={streakFreezes}
         completedCount={completedLessons.length}
         totalLessons={LESSON_MANIFEST.length}
+        founder={founder}
         onGoHome={handleGoHome}
         onOpenNotes={handleOpenNotes}
         onOpenRoadmap={handleOpenRoadmap}
+        onOpenFounderSetup={handleOpenFounderSetup}
       />
 
       {view === 'home' ? (
@@ -509,6 +542,9 @@ export default function App() {
             }
             complexityNote={lesson?.complexityNote ?? ''}
             benchmarkInput={lesson?.benchmarkInput ?? null}
+            founder={founder}
+            mission={lesson?.mission ?? null}
+            onOpenFounderSetup={handleOpenFounderSetup}
             onChallengePass={handleQ1Pass}
             onQ2Pass={handleQ2Pass}
             onBonusPass={handleAwardBonus}
@@ -554,6 +590,17 @@ export default function App() {
             prompt={activePromptForTutor}
             userCode={code}
             terminalError={terminalError}
+          />
+        </Suspense>
+      )}
+
+      {hasOpenedFounder && (
+        <Suspense fallback={null}>
+          <FounderSetupModal
+            isOpen={isFounderOpen}
+            founder={founder}
+            onSave={handleSaveFounder}
+            onClose={handleCloseFounderSetup}
           />
         </Suspense>
       )}

@@ -2,6 +2,13 @@
   "id": "06-dictionaries-hashmaps",
   "order": 6,
   "title": "Dictionaries & Frequency Maps",
+  "mission": {
+    "title": "Day 6 · Instant {{customer}} Lookup",
+    "goal": "{{name}}, count frequencies in a dict so your {{brand}} spots unique items fast.",
+    "passLine": "Fast lookup live! Every {{customer}} query resolves instantly.",
+    "failLine": "Lookup stumble — watch for KeyError and trace both passes, {{name}}.",
+    "turboLine": "HashMap turbo! O(1) lookups kept your {{workspace}} blazing fast."
+  },
   "patternTag": "HashMap O(1) Lookup",
   "timeComplexity": "O(n) time · O(k) space",
   "optimalComplexity": "O(n)",

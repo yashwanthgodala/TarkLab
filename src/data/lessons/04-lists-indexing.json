@@ -2,6 +2,13 @@
   "id": "04-lists-indexing",
   "order": 4,
   "title": "Lists, Indexing & Slicing",
+  "mission": {
+    "title": "Day 4 · Rank Top {{metric}}",
+    "goal": "{{name}}, scan your {{brand}}'s list once to find the runner-up without crashing.",
+    "passLine": "Analytics shipped! {{name}} caught every empty & negative edge case.",
+    "failLine": "An edge-case list cracked a shield — guard empty lists and negatives, {{name}}.",
+    "turboLine": "Linear scan turbo! Faster and leaner than sorting."
+  },
   "patternTag": "Linear Scan O(n)",
   "timeComplexity": "O(n) time · O(1) space",
   "optimalComplexity": "O(n)",

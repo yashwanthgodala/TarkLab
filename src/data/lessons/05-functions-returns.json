@@ -2,6 +2,13 @@
   "id": "05-functions-returns",
   "order": 5,
   "title": "Functions & Return Values",
+  "mission": {
+    "title": "Day 5 · Build Reusable Helpers",
+    "goal": "{{name}}, split your {{product}} logic into crisp helpers that return real values.",
+    "passLine": "Clean modules shipped! Another team could plug right into {{name}}'s helpers.",
+    "failLine": "Helper glitch — make sure you return the value instead of only printing it, {{name}}.",
+    "turboLine": "Modular O(n) pipeline! Your {{brand}} codebase just leveled up."
+  },
   "patternTag": "Modular Helpers",
   "timeComplexity": "O(n) time · O(1) space",
   "optimalComplexity": "O(n)",

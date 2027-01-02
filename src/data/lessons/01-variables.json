@@ -2,6 +2,13 @@
   "id": "01-variables",
   "order": 1,
   "title": "Variables & Print",
+  "mission": {
+    "title": "Day 1 · Launch Your {{brand}}",
+    "goal": "{{name}}, label your first {{product}} data and print a crisp welcome message.",
+    "passLine": "First message live! {{name}}'s {{brand}} is officially on the map.",
+    "failLine": "Launch glitch — check your variables or print() output and try again, {{name}}.",
+    "turboLine": "O(1) launch! Zero wasted steps — {{name}}'s {{workspace}} is humming."
+  },
   "stage1": {
     "heading": "Store data and show output",
     "summary": "A variable binds a name to a value in memory (text, numbers, booleans). Use `print()` with an f-string (`f\"...\"`) to format values cleanly without messy concatenation.",

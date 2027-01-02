@@ -2,6 +2,13 @@
   "id": "07-strings-two-pointers",
   "order": 7,
   "title": "Strings & Two Pointers",
+  "mission": {
+    "title": "Day 7 · Zero-Copy Check",
+    "goal": "{{name}}, verify text from both ends in O(1) extra memory as {{metric}} climb.",
+    "passLine": "Zero extra copies! Your {{brand}}'s checker sailed through every phrase.",
+    "failLine": "Pointer slip — keep left < right checked while skipping symbols, {{name}}.",
+    "turboLine": "Two-pointer turbo! O(n) speed with zero wasted memory."
+  },
   "patternTag": "Two Pointers O(n)",
   "timeComplexity": "O(n) time · O(1) space",
   "optimalComplexity": "O(n)",

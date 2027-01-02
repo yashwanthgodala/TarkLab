@@ -2,6 +2,13 @@
   "id": "02-conditionals",
   "order": 2,
   "title": "If / Else Logic",
+  "mission": {
+    "title": "Day 2 · Guard Your {{metric}}",
+    "goal": "{{name}}, route every {{customer}} input safely with airtight if/elif/else guards.",
+    "passLine": "Zero edge-case crashes! Every {{customer}} hits the right branch.",
+    "failLine": "A boundary slipped past your guard — check <, ==, and > carefully, {{name}}.",
+    "turboLine": "Instant O(1) routing! Your {{brand}} stays rock solid under load."
+  },
   "stage1": {
     "heading": "Guard edge cases first",
     "summary": "Conditionals let Python choose one branch top-to-bottom. Checking boundary and empty-input guards first keeps logic readable and prevents crashes.",

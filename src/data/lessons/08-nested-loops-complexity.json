@@ -2,6 +2,13 @@
   "id": "08-nested-loops-complexity",
   "order": 8,
   "title": "Nested Loops & Big-O Tradeoffs",
+  "mission": {
+    "title": "Day 8 · Survive Viral Traffic",
+    "goal": "{{name}}, turn slow O(n²) scanning into a single O(n) pass for 5,000+ {{metric}}.",
+    "passLine": "Traffic spike survived! {{name}}'s {{brand}} handled scale like a pro.",
+    "failLine": "Traffic bottleneck hit a shield — track seen items in a dict first, {{name}}.",
+    "turboLine": "Viral-scale turbo! O(n) dict lookup crushed the nested loop."
+  },
   "patternTag": "O(n²) → O(n) Optimization",
   "timeComplexity": "O(n) time · O(n) space",
   "optimalComplexity": "O(n)",

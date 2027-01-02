@@ -136,3 +136,73 @@
 .animate-xp-toast {
   animation: tarklab-toast-in 3200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* Zero -> Founder Mission Strip SVG animations (pure CSS, <1 KB) */
+@keyframes tarklab-founder-scan {
+  0% {
+    transform: translateX(-24px);
+  }
+  100% {
+    transform: translateX(120px);
+  }
+}
+
+@keyframes tarklab-founder-hit {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes tarklab-founder-dash {
+  0% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes tarklab-shield-crack {
+  0% {
+    transform: scale(1.25) rotate(-10deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.9) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.animate-founder-scan {
+  animation: tarklab-founder-scan 1100ms linear infinite;
+}
+
+.animate-founder-hit {
+  animation: tarklab-founder-hit 380ms ease-in-out both;
+}
+
+.animate-founder-dash {
+  animation: tarklab-founder-dash 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-founder-turbo {
+  animation: tarklab-founder-dash 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shield-crack {
+  animation: tarklab-shield-crack 420ms ease-out both;
+}

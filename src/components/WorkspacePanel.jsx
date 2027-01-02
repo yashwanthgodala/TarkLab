@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { usePyodide } from '../hooks/usePyodide.js';
 import { isWhitespaceOrCaseOnlyMismatch } from '../utils/struggleClassifier.js';
+import MissionStrip from './MissionStrip.jsx';
 
 const CodeEditor = lazy(() => import('./CodeEditor.jsx'));
 
@@ -124,6 +125,9 @@ export default function WorkspacePanel({
   optimalComplexity,
   complexityNote,
   benchmarkInput,
+  founder,
+  mission,
+  onOpenFounderSetup,
   onChallengePass,
   onQ2Pass,
   onBonusPass,
@@ -134,15 +138,26 @@ export default function WorkspacePanel({
   const [hasRun, setHasRun] = useState(false);
   const [checkResult, setCheckResult] = useState(null);
   const [metrics, setMetrics] = useState(null);
+  const [missionState, setMissionState] = useState('idle');
+  const [shields, setShields] = useState(3);
+  const [storyLine, setStoryLine] = useState('');
+  const [missionPulse, setMissionPulse] = useState(0);
 
   const { status, output, error, runCode, clearOutput, stopAndReset } =
     usePyodide();
+
+  // Restore all 3 Energy Shields when switching to a different lesson
+  useEffect(() => {
+    setShields(3);
+  }, [activeLessonId]);
 
   // Clear stale terminal output, errors, pass banner, and Complexity Card on lesson or challenge switch
   useEffect(() => {
     setHasRun(false);
     setCheckResult(null);
     setMetrics(null);
+    setMissionState('idle');
+    setStoryLine('');
     clearOutput();
     onTerminalErrorChange?.('');
   }, [
@@ -162,12 +177,27 @@ export default function WorkspacePanel({
   const canRun = status === 'ready' || status === 'error';
   const canStop = status === 'running';
 
-  const handleRun = () => {
+  const handleRun = async () => {
     if (!canRun) return;
     setHasRun(true);
     setCheckResult(null);
     setMetrics(null);
-    runCode(code);
+    setMissionState('running');
+    setStoryLine('Scanning code inside your {{workspace}}...');
+    const res = await runCode(code);
+    if (!res) {
+      setMissionState('idle');
+      setStoryLine('');
+      return;
+    }
+    if (res.error) {
+      setMissionPulse((n) => n + 1);
+      setMissionState('hit');
+      setStoryLine('Runtime hiccup during Run — fix it before checking.');
+    } else {
+      setMissionState('idle');
+      setStoryLine('Run finished cleanly. Click Check Code when ready!');
+    }
   };
 
   const handleCheckCode = async () => {
@@ -175,6 +205,8 @@ export default function WorkspacePanel({
     setHasRun(true);
     setCheckResult(null);
     setMetrics(null);
+    setMissionState('running');
+    setStoryLine('Testing your {{product}} against edge cases...');
 
     const script = buildGradingScript(code, challengeTests);
     const isBonus = activeChallengeMode === 'bonus' && Boolean(activeBonusId);
@@ -189,9 +221,15 @@ export default function WorkspacePanel({
             ...(benchmarkInput || {}),
           };
     const result = await runCode(script, benchmark);
-    if (!result) return;
+    if (!result) {
+      setMissionState('idle');
+      setStoryLine('');
+      return;
+    }
 
     if (!result.error) {
+      setMissionPulse((n) => n + 1);
+
       if (isBonus) {
         const reward = onBonusPass?.(
           activeBonusId,
@@ -203,6 +241,10 @@ export default function WorkspacePanel({
           reward && reward.xpAwarded > 0
             ? ` (+${reward.xpAwarded} XP)`
             : ' (Already solved)';
+        setMissionState('advance');
+        setStoryLine(
+          'Bonus shipped! Extra XP added to {{name}}\'s {{brand}}.'
+        );
         setCheckResult({
           passed: true,
           message: `Bonus Puzzle passed!${xpSuffix}`,
@@ -218,6 +260,10 @@ export default function WorkspacePanel({
             : res?.lessonJustCompleted
               ? ' Lesson complete!'
               : ' Finish Q1 to unlock the next lesson.';
+        setMissionState('advance');
+        setStoryLine(
+          mission?.passLine || 'Q2 shipped cleanly — great momentum!'
+        );
         setCheckResult({
           passed: true,
           message: `Q2 passed!${suffix}`,
@@ -228,6 +274,14 @@ export default function WorkspacePanel({
       const nextMetrics = result.metrics ?? null;
       setMetrics(nextMetrics);
       const isOptimal = nextMetrics ? nextMetrics.isOptimal : true;
+      setMissionState(isOptimal ? 'turbo' : 'advance');
+      setStoryLine(
+        isOptimal
+          ? mission?.turboLine ||
+              mission?.passLine ||
+              'Optimal Big-O! Turbo speed unlocked.'
+          : mission?.passLine || 'Shipped! Optimize Big-O anytime for +25 XP.'
+      );
       const reward = onChallengePass(code, { isOptimal });
       const xpSuffix =
         reward && reward.xpAwarded > 0
@@ -240,6 +294,11 @@ export default function WorkspacePanel({
         message: `Q1 checks passed!${xpSuffix}`,
       });
     } else if (isWhitespaceOrCaseOnlyMismatch(result.error)) {
+      // Do NOT crack a shield on formatting/whitespace-only slips
+      setMissionState('idle');
+      setStoryLine(
+        'Tiny spacing/case slip — shields intact! Double-check the exact text.'
+      );
       setCheckResult({
         passed: false,
         isFormatHint: true,
@@ -248,6 +307,13 @@ export default function WorkspacePanel({
       });
     } else {
       onCheckFail?.(result.error);
+      setShields((prev) => Math.max(0, prev - 1));
+      setMissionPulse((n) => n + 1);
+      setMissionState('hit');
+      setStoryLine(
+        mission?.failLine ||
+          'Logic bug cracked a shield — check the error details and retry.'
+      );
       setCheckResult({
         passed: false,
         isFormatHint: false,
@@ -261,6 +327,8 @@ export default function WorkspacePanel({
     setHasRun(false);
     setCheckResult(null);
     setMetrics(null);
+    setMissionState('idle');
+    setStoryLine('');
     clearOutput();
   };
 
@@ -268,6 +336,8 @@ export default function WorkspacePanel({
     setHasRun(false);
     setCheckResult(null);
     setMetrics(null);
+    setMissionState('idle');
+    setStoryLine('Execution stopped. Ready when you are, {{name}}.');
     stopAndReset();
   };
 
@@ -365,6 +435,17 @@ export default function WorkspacePanel({
           </Suspense>
         </div>
       </div>
+
+      {/* Founder Mission Strip — Compact above Terminal */}
+      <MissionStrip
+        founder={founder}
+        mission={mission}
+        missionState={missionState}
+        shields={shields}
+        storyLine={storyLine}
+        pulseKey={missionPulse}
+        onOpenSetup={onOpenFounderSetup}
+      />
 
       {/* Terminal Output — Bottom 35% */}
       <div className="flex min-h-[180px] flex-col bg-surface/60 md:min-h-0 md:basis-[35%]">
